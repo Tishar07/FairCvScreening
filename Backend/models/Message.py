@@ -20,6 +20,7 @@ class Message(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+    deleted = Column(Boolean, nullable=False, default=False, server_default="false")
     conversation = relationship(
         "Conversation",
         back_populates="messages"

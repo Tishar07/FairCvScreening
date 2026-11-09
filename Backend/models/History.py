@@ -1,4 +1,4 @@
-from sqlalchemy import Column,Integer,String,DateTime,ForeignKey
+from sqlalchemy import Column,Integer,String,DateTime,ForeignKey,Boolean
 from core.database import Base
 from datetime import datetime,timezone
 
@@ -15,3 +15,4 @@ class History(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+    deleted = Column(Boolean, nullable=False, default=False, server_default="false")

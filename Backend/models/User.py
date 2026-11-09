@@ -1,4 +1,4 @@
-from sqlalchemy import Column ,Integer,String
+from sqlalchemy import Column ,Integer,String,Boolean
 from core.database import Base
 
 class User(Base):
@@ -7,3 +7,4 @@ class User(Base):
     username =Column(String)
     email = Column(String)
     role = Column(String)
+    deleted = Column(Boolean, nullable=False, default=False, server_default="false")
