@@ -6,23 +6,26 @@ import {
 } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { NavLink } from "react-router-dom";
-import "../Style/navbar.css"
-import ThemisLogo from "../Assets/ThemisLogo.png"
+import "../Style/navbar.css";
+import ThemisLogo from "../Assets/ThemisLogo.png";
+import { useTheme } from "../Hooks/useTheme";
 
 function NavbarComponent({ sticky = "top", fixed }) {
+  const { theme, isDark, toggleTheme } = useTheme();
+
   return (
     <Navbar
       expand="lg"
       className="shadow-lg py-3 modern-navbar"
-      variant="dark"
+      variant={theme}
       sticky={sticky}
       {...(fixed ? { fixed } : {})}
     >
       <Container>
         {/* Logo */}
-        <Navbar.Brand href="/" className="fw-bold fs-4 d-flex align-items-center">
-          <div className="">
-            <img src={ThemisLogo} alt="" width={45} height={45}/>
+        <Navbar.Brand as={NavLink} to="/" className="fw-bold fs-4 d-flex align-items-center navbar-brand-custom">
+          <div className="logo-circle me-2">
+            <img src={ThemisLogo} alt="ThemisCV" width={45} height={45} />
           </div>
           ThemisCV
         </Navbar.Brand>
@@ -44,26 +47,37 @@ function NavbarComponent({ sticky = "top", fixed }) {
             <NavDropdown
               title={
                 <>
-                  <i className="bi bi-briefcase me-2 "></i>
+                  <i className="bi bi-briefcase me-2"></i>
                   Job Processing
                 </>
               }
               id="job-dropdown"
-              menuVariant="dark"
+              menuVariant={theme}
+              className="nav-dropdown-custom"
             >
-              <NavDropdown.Item href="#">
+              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
                 <i className="bi bi-plus-circle me-2"></i>
-                Manage Job Openings
+                Job Openings
               </NavDropdown.Item>
 
-              <NavDropdown.Item href="#">
+              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
                 <i className="bi bi-people me-2"></i>
-                Manage Applicants
+                Applicants
+              </NavDropdown.Item>
+
+              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+                <i className="bi bi-award me-2"></i>
+                Skills
+              </NavDropdown.Item>
+
+              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+                <i className="bi bi-building me-2"></i>
+                Departments
               </NavDropdown.Item>
 
               <NavDropdown.Divider />
 
-              <NavDropdown.Item href="#">
+              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
                 <i className="bi bi-clock-history me-2"></i>
                 View History
               </NavDropdown.Item>
@@ -71,15 +85,23 @@ function NavbarComponent({ sticky = "top", fixed }) {
           </Nav>
 
           {/* Right Side */}
-          
-            <div className="d-flex align-items-center gap-3">
-              <Nav.Link as={Nav.Link} to="/Auth" end >
-                <div className="profile-avatar">
-                  <i className="bi bi-person-fill"></i>
-                </div>
+          <div className="d-flex align-items-center gap-3">
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              <i className={`bi ${isDark ? "bi-sun-fill" : "bi-moon-stars-fill"}`} aria-hidden="true"></i>
+            </button>
+
+            <div className="profile-avatar">
+              <Nav.Link as={NavLink} to="/Auth" end aria-label="Account sign in">
+                <i className="bi bi-person-fill"></i>
               </Nav.Link>
             </div>
-        
+          </div>
         </Navbar.Collapse>
       </Container>
     </Navbar>

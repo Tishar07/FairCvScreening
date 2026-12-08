@@ -8,6 +8,7 @@ from models.Job_Skill import Job_Skill
 from models.Skill import Skill
 from models.Conversation import Conversation
 from models.Message import Message
+from models.Department import Department
 
 __all__ = [
     "User",
@@ -20,5 +21,6 @@ __all__ = [
     "Skill",
     "Conversation",
     "Message",
+    "Department"
 ]
 

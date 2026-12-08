@@ -1,10 +1,10 @@
-from pydantic import BaseModel,EmailStr,Field
+from pydantic import BaseModel,Field
 from typing import Any
 
 class CreateApplicantRequest(BaseModel):
     firstName: str
     lastName: str
-    email: EmailStr
+    email: str
     phone: str
     jobId: int
     parsed_text: dict[str, Any]
@@ -14,6 +14,6 @@ class CreateApplicantRequest(BaseModel):
 class UpdateApplicantRequest(BaseModel):
     firstName: str
     lastName: str
-    email: EmailStr
+    email: str
     phone: str
     parsed_text: dict[str, Any] = Field(default_factory=dict)

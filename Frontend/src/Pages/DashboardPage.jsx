@@ -9,7 +9,7 @@ function DashboardPage(){
     return(
         <>
             <NavbarComponent/>
-            <div data-bs-theme="dark" className="container-fluid mt-4 d-flex flex-column gap-3 ">
+            <div className="container-fluid mt-4 d-flex flex-column gap-3 ">
 
                 <OverviewComponent/>
 

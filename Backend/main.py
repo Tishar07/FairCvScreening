@@ -8,7 +8,9 @@ from routers.skillCalculator_router import router as skillCalculator_router
 from routers.job_router import router as Job_router
 from routers.chat_router import router as Chat_router
 from routers.ocr import router as ocr_router 
-import models
+from routers.applicant_router import router as applicant_router
+from  routers.department_router import router as department_router
+
 
 app = FastAPI()
 
@@ -28,4 +30,6 @@ app.include_router(skillCalculator_router)
 app.include_router(Job_router)
 app.include_router(Chat_router)
 app.include_router(ocr_router)
+app.include_router(applicant_router)
+app.include_router(department_router)
 

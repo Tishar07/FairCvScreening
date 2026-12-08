@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import List
-
+from schemas.job_skill_schema import SkillJobSchema 
 class CreateJobRequest(BaseModel):
     title: str
     description: str
@@ -8,6 +8,6 @@ class CreateJobRequest(BaseModel):
     level: str
     numOpenings: int
     experienceRequired: float
-    department: str
+    departmentId: int
     status: str
-    skillsId: List[int]
+    skillsId: List[SkillJobSchema]

@@ -30,25 +30,18 @@ const overviewData = [
 function OverviewCard({ title, value, percentage, color }) {
     return (
         <Card
-            className="h-100"
+            className="h-100 themis-card"
             style={{
-                background: "linear-gradient(145deg, #1c1c1c, #292929)",
-                border: "1px solid #3a3a3a",
                 borderLeft: `4px solid ${color}`,
-                borderRadius: "16px",
-                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.3)",
-                color: "white",
                 overflow: "hidden"
             }}
         >
             <Card.Header
+                className="themis-card-header fs-5 fw-semibold"
                 style={{
-                    background: "transparent",
-                    borderBottom: "1px solid #3a3a3a",
                     color: color,
                     padding: "18px 20px"
                 }}
-                className="fs-5 fw-semibold"
             >
                 {title}
             </Card.Header>
@@ -56,7 +49,7 @@ function OverviewCard({ title, value, percentage, color }) {
             <Card.Body style={{ padding: "24px 20px" }}>
                 <Card.Title
                     style={{
-                        color: "#ffffff",
+                        color: "var(--text-strong)",
                         fontSize: "2.5rem",
                         fontWeight: "700",
                         marginBottom: "8px"
@@ -74,7 +67,7 @@ function OverviewCard({ title, value, percentage, color }) {
                 >
                     <span style={{ marginRight: "6px" }}>↗</span>
                     <span className="fw-semibold">{percentage}</span>
-                    <span style={{ color: "#a0a0a0", marginLeft: "6px" }}>
+                    <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
                         vs last month
                     </span>
                 </Card.Text>

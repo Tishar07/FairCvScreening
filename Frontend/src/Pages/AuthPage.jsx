@@ -3,15 +3,15 @@ import { GoogleLogin } from "@react-oauth/google";
 import NavbarComponent from "../Components/NavbarComponent";
 import ThemisLogo from "../Assets/ThemisLogo.png";
 import { useGoogleLogin } from "../Hooks/useGoogleLogin";
+import { useTheme } from "../Hooks/useTheme";
 
 export default function AuthPage() {
   const { mutate: login } = useGoogleLogin();
+  const { isDark } = useTheme();
   return (
     <div
-      data-bs-theme="dark"
-      className="auth-page min-vh-100 d-flex flex-column text-light"
+      className="auth-page min-vh-100 d-flex flex-column text-body"
     >
-      <NavbarComponent />
 
       <Container className="flex-grow-1 d-flex align-items-center justify-content-center py-5">
         <Card
@@ -49,7 +49,7 @@ export default function AuthPage() {
                 onError={() => {
                   console.error("Google login failed");
                 }}
-                theme="filled_black"
+                theme={isDark ? "filled_black" : "outline"}
                 size="large"
                 shape="rectangular"
                 text="signin_with"

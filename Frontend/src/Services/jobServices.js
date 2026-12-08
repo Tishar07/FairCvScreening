@@ -2,7 +2,7 @@ import api from "../API/axios";
 
 export const fetchJobs = async () => {
     try {
-        const response = await api.get("/jobs/list_jobs");
+        const response = await api.get("/jobs/get_all_jobs");
         return response.data;
     } catch (error) {
         console.warn("Could not fetch jobs from server:", error?.message || error);
@@ -21,3 +21,69 @@ export const fetchJobs = async () => {
         ];
     }
 };
+
+export const pagingJobList = async (page = 1, pageSize = 2)=>{
+    try{
+        const response = await api.get("/jobs/list_jobs",{
+            params:{
+                page: page,
+                page_size: pageSize
+            }
+            });
+        return response.data
+    }catch (error){
+        throw new Error(error.response?.data?.detail || "Failed to get job while paging for table");
+    }
+};
+
+export const createJob = async (jobData) =>{
+    try{
+        const response = await api.post("/jobs/createJob",jobData)
+        return response.data
+    }catch(error){
+        throw new Error(error.response?.data?.detail || "Failed to create job");
+    }
+};
+
+export const updateJob = async ({ jobId, jobData }) => {
+    try {
+        const response = await api.put(`/jobs/updateJob/${jobId}`, jobData);
+        return response.data;
+    } catch (error) {
+        throw new Error(
+            error.response?.data?.detail || "Failed to update job"
+        );
+    }
+};
+
+export const getJobDetail = async (jobId)=>{
+    try{
+        const response =  await api.get(`/jobs/${jobId}`);
+        console.log(response.data)
+        return response.data;
+    }catch (error){
+        console.error("Error fetching job details:", error);
+        throw error;
+    }
+}
+
+export const getJobSkills = async ()=>{
+    try{
+        const response = await api.get("/jobs/get_jobSkills");
+        return response.data;
+    }catch(error){
+        console.error("Error fetching skills list:", error);
+        throw error;
+    }
+}
+
+export const deleteJob = async (jobId)=>{
+    try{
+        const response = await api.delete(`jobs/deleteJob/${jobId}`);
+        return response.data;
+    }catch (error){
+        console.error("Error deleting job:", error);
+        throw error;     
+    }
+}
+

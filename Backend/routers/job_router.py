@@ -1,22 +1,69 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Query
 from sqlalchemy.orm import Session
 from core.database import get_db
-from services.job_services import get_jobs,create_job,get_jobDetails,update_job,delete_job
+from services.job_services import get_jobs,create_job,get_jobDetails,update_job,delete_job,get_job_all,get_job_skills
 from services.user_service import get_current_user
 from models.User import User
 from schemas.job_schema import CreateJobRequest
+from schemas.job_skill_schema import SkillJobSchema
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
-@router.get("/list_jobs")
-def list_jobs(db: Session = Depends(get_db) , current_user: User=Depends(get_current_user)):
+@router.get("/get_jobSkills")
+def get_jobSkills(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     try:
-        jobs = get_jobs(db)
-        return jobs
-    except Exception:
+        skills = get_job_skills(
+            db=db,
+            created_by=current_user.id
+        )
+
+        if not skills:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No skills found for this job"
+            )
+
+        return skills
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrive jobs"
+            detail="Failed to get job skills"
+        )
+
+
+@router.get("/get_all_jobs")
+def get_all_jobs(db: Session = Depends(get_db),current_user: User = Depends(get_current_user)):
+    try:
+        jobs = get_job_all(db=db,created_by=User.id)
+        return jobs
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to get all jobs"
+        )
+
+@router.get("/list_jobs")
+def list_jobs(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        jobs = get_jobs(db=db,created_by= current_user.id , page=page,page_size= page_size)
+        return jobs
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve jobs"
         )
 
 @router.post("/createJob")
@@ -27,17 +74,17 @@ def createJob(
     ):
     try:
         newJobCreated = create_job(
-            job.title,
-            job.description,
-            job.location,
-            job.level,
-            job.numOpenings,
-            job.experienceRequired,
-            job.department,
-            job.status,
-            job.skillsId,
-            db=db,
-            created_by=current_user.id
+            title=job.title,
+            description=job.description,
+            location=job.location,
+            level=job.level,
+            numOpenings=job.numOpenings,
+            experienceRequired=job.experienceRequired,
+            departmentId=job.departmentId,
+            status=job.status,
+            created_by=current_user.id,
+            skillsId=job.skillsId,
+            db=db
         )
         if newJobCreated is None:
             raise HTTPException(
@@ -51,50 +98,58 @@ def createJob(
             detail="Failed service to create job"
         )
 
-@router.post("/getJobDetails")    
-def getJobDetails(JobId:int ,created_by:int, db: Session =Depends(get_db)):
+@router.get("/{job_id}")
+def getJobDetails(
+    job_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     try:
-        job = get_jobDetails(JobId=JobId,created_by=created_by,db=db)
+        job = get_jobDetails(
+            JobId=job_id,
+            created_by=current_user.id,
+            db=db
+        )
+
         if job is None:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job detail not found !"
+                status_code=404,
+                detail="Job not found"
             )
-        
+
         return job
+
+    except HTTPException:
+        raise
+
     except Exception:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error in getting job"
+            status_code=500,
+            detail="Error retrieving job"
         )
+
     
-@router.post("/updateJob")
+@router.put("/updateJob/{job_id}")
 def updateJob(
     job_id: int,
-    title: str,
-    description: str,
-    location: str,
-    level: str,
-    numOpenings: int,
-    experienceRequired: float,
-    department: str,
-    status: str,
-    skillsId: list[int],
+    job: CreateJobRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
     ):
     try:
 
         updatedJob = update_job(
-            job_id,
-            title,
-            description,
-            location,
-            level,
-            numOpenings,
-            experienceRequired,
-            department,
-            status,
-            skillsId,
+            job_id= job_id,
+            title=job.title,
+            description=job.description,
+            location=job.location,
+            level=job.level,
+            numOpenings=job.numOpenings,
+            experienceRequired=job.experienceRequired,
+            departmentId=job.departmentId,
+            status=job.status,
+            skillsId=job.skillsId,
+            created_by=current_user.id,
             db=db
         )
         
@@ -106,17 +161,18 @@ def updateJob(
         
         return "Job Updated Successfully"
     
-    except Exception:
+    except Exception as e:
+        print(f"Error updating job: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error in updating job details"
+            detail=str(e)
         )
 
 
-@router.post("/deleteJob")
-def deleteJob(JobId:int,created_by:int, db:Session = Depends(get_db)):
+@router.delete("/deleteJob/{jobId}")
+def deleteJob(jobId:int,current_user: User = Depends(get_current_user), db:Session = Depends(get_db)):
     try:
-        response = delete_job(JobId,created_by,db)
+        response = delete_job(jobId,current_user.id,db)
         if response is None:
             raise HTTPException(
                 status_code= status.HTTP_404_NOT_FOUND,

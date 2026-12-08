@@ -1,0 +1,34 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchJobs, getJobDetail, getJobSkills, pagingJobList } from "../../Services/jobServices";
+
+
+
+export const useJobs = () => {
+    return useQuery({
+        queryKey: ["jobs"],
+        queryFn: fetchJobs
+    });
+};
+
+export const useGetJobs = (page) => {
+    return useQuery({
+        queryKey: ["jobs", page],
+        queryFn: () => pagingJobList(page, 25),
+        placeholderData: (previousData) => previousData
+    });
+};
+
+export const useGetJobDetails=(jobId)=>{
+    return useQuery({
+        queryKey:["jobDetail",jobId],
+        queryFn: ()=> getJobDetail(jobId),
+        enabled: Boolean(jobId)
+    });
+};
+
+export const useGetJobSkill = ()=>{
+    return useQuery({
+        queryKey:["jobSkills"],
+        queryFn: getJobSkills
+    });
+}

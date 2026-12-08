@@ -10,8 +10,11 @@ import {
     ExclamationCircle
 } from "react-bootstrap-icons";
 
-import { useJobs } from "../Hooks/useJobs";
+
 import "../Style/ChatBarComponent.css";
+import { useJobs } from "../Hooks/jobHooks/useJobs";
+import { useTheme } from "../Hooks/useTheme";
+
 
 const DEFAULT_JOBS = [
     { id: 3, title: "HR Generalist & Talent Specialist", department: "Human Resources" }
@@ -29,6 +32,7 @@ function ChatBarComponent({
     const [uncontrolledJob, setUncontrolledJob] = useState(null);
     const [jobError, setJobError] = useState(false);
 
+    const { theme } = useTheme();
     const fileInputRef = useRef(null);
 
     const {
@@ -236,7 +240,7 @@ function ChatBarComponent({
                         />
                     </Dropdown.Toggle>
 
-                    <Dropdown.Menu className="dropdown-menu-dark job-dropdown-menu shadow-lg">
+                    <Dropdown.Menu className={`dropdown-menu-${theme} job-dropdown-menu shadow-lg`}>
 
                         <Dropdown.Header className="job-menu-header">
                             Select Job Opening

@@ -2,29 +2,90 @@ from sqlalchemy.orm import Session
 from fastapi import Depends
 from core.database import get_db
 from models.Job import Job
+from models.Department import Department
 from models.Job_Skill import Job_Skill
 from sqlalchemy.exc import SQLAlchemyError
+from models.Skill import Skill
+from sqlalchemy import func
+from schemas.job_skill_schema import SkillJobSchema
 
-def get_jobs(db:Session = Depends(get_db)):
-   
-    jobs = db.query(Job).all()
-    return [
-        {
-            "id": job.id,
-            "title": job.title,
-            "description": job.description,
-            "location": job.location,
-            "level": job.level,
-            "numOpenings": job.numOpenings,
-            "experienceRequired": job.experienceRequired,
-            "department": job.department,
-            "status": job.status,
-        }
-        for job in jobs
-    ]
+def get_job_skills(created_by: int, db: Session):
+    try:
+        skills = (
+            db.query(
+                Skill.name,
+                Skill.id
+            )
+            .filter(
+                Skill.created_by == created_by,
+                Skill.deleted == False
+            )
+            .all()
+        )
+
+        return [
+            {
+                "skillId": skill.id,
+                "name": skill.name
+            }
+            for skill in skills
+        ]
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+    
+
+def get_job_all(db: Session,created_by:int):
+    jobs = db.query(Job).filter(Job.created_by == created_by).all()
+    return jobs
 
 
 
+def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
+
+    total_jobs = (db
+        .query(func.count(Job.id))
+        .filter(Job.created_by == created_by , Job.deleted==False)
+        .scalar()
+    )
+
+    skip = (page - 1) * page_size
+
+    jobs = (
+        db.query(Job, Department.name)
+        .join(Department, Job.departmentId == Department.id)
+        .filter(
+            Job.created_by == created_by , Department.created_by == created_by,
+            Job.deleted == False ,Department.deleted == False
+        )
+        .order_by(Job.id.desc())
+        .offset(skip)
+        .limit(page_size)
+        .all()
+    )
+
+    return {
+        "jobs": [
+            {
+                "id": job.id,
+                "title": job.title,
+                "description": job.description,
+                "location": job.location,
+                "level": job.level,
+                "numOpenings": job.numOpenings,
+                "experienceRequired": job.experienceRequired,
+                "departmentId": job.departmentId,
+                "department": department_name,
+                "status": job.status,
+            }
+            for job, department_name in jobs
+        ],
+        "totalJobs": total_jobs,
+        "currentPage": page,
+        "pageSize": page_size,
+        "totalPages": (total_jobs + page_size - 1) // page_size
+    }
 
 
 def create_job(
@@ -34,10 +95,10 @@ def create_job(
     level: str,
     numOpenings: int,
     experienceRequired: float,
-    department: str,
+    departmentId: int,
     status: str,
     created_by: int,
-    skillsId: list[int],
+    skillsId: list[SkillJobSchema],
     db: Session = Depends(get_db)
 ):
     try:
@@ -48,33 +109,103 @@ def create_job(
             level=level,
             numOpenings=numOpenings,
             experienceRequired=experienceRequired,
-            department=department,
+            departmentId=departmentId,
             status=status,
             created_by=created_by
         )
 
         db.add(newJob)
-        db.flush()
+        db.flush()  
 
         SkillJobList = []
+
         for skill in skillsId:
-            SkillJob = Job_Skill(skill_id=skill,job_id = newJob.id,created_by= created_by)
+            SkillJob = Job_Skill(
+                skill_id=skill.id,
+                job_id=newJob.id,
+                Weight=skill.weight,
+                importance=skill.importance,
+                created_by=created_by
+            )
+
             SkillJobList.append(SkillJob)
-        
+
         db.add_all(SkillJobList)
+
         db.commit()
 
         db.refresh(newJob)
+
         return newJob
 
     except SQLAlchemyError:
         db.rollback()
         raise
 
-def get_jobDetails(JobId:int ,created_by:int, db: Session =Depends(get_db)):
+
+def get_jobDetails(JobId: int, created_by: int, db: Session = Depends(get_db)):
     try:
-        JobDetails = db.query(Job).filter(Job.id == JobId , Job.created_by == created_by).first()
-        return JobDetails
+        JobDetails = (
+            db.query(
+                Job.id,
+                Job.description,
+                Job.title,
+                Job.level,
+                Job.numOpenings,
+                Job.status,
+                Job.experienceRequired,
+                Job.departmentId,
+                Job.location
+            )
+            .filter(
+                Job.id == JobId,
+                Job.created_by == created_by,
+                Job.deleted == False
+            )
+            .first()
+        )
+        JobSkills = (
+            db.query(
+                Skill.id.label("skill_id"),
+                Skill.name.label("skill_name"),
+                Job_Skill.Weight,
+                Job_Skill.importance
+            )
+            .join(Job_Skill, Job_Skill.skill_id == Skill.id)
+            .filter(
+                Job_Skill.job_id == JobId,
+                Job_Skill.created_by == created_by,
+                Job_Skill.deleted == False
+            )
+            .all()
+        )
+
+
+        if not JobDetails:
+            return None
+
+        result = {
+            "id": JobDetails.id,
+            "description": JobDetails.description,
+            "title": JobDetails.title,
+            "level": JobDetails.level,
+            "numOpenings": JobDetails.numOpenings,
+            "status": JobDetails.status,
+            "experienceRequired": JobDetails.experienceRequired,
+            "departmentId": JobDetails.departmentId,
+            "location": JobDetails.location,
+            "skills": [
+                {
+					"importance": skill.importance,
+                    "skill_id": skill.skill_id,
+                    "name": skill.skill_name,
+                    "weight": skill.Weight
+                    
+                }
+                for skill in JobSkills
+            ]
+        }
+        return result
     except SQLAlchemyError:
         raise
 
@@ -86,14 +217,19 @@ def update_job(
     level: str,
     numOpenings: int,
     experienceRequired: float,
-    department: str,
+    departmentId: int,
     status: str,
-    skillsId: list[int],
+    skillsId: list[SkillJobSchema],
+    created_by: int,
     db: Session = Depends(get_db)
 ):
     try:
+        job = db.query(Job).filter(
+            Job.id == job_id,
+            Job.created_by == created_by,
+            Job.deleted == False
+        ).first()
 
-        job = db.query(Job).filter(Job.id == job_id).first()
         if job is None:
             return None
 
@@ -103,25 +239,29 @@ def update_job(
         job.level = level
         job.numOpenings = numOpenings
         job.experienceRequired = experienceRequired
-        job.department = department
+        job.departmentId = departmentId
         job.status = status
 
         db.query(Job_Skill).filter(
             Job_Skill.job_id == job_id
         ).delete(synchronize_session=False)
 
+        # Create new Job_Skill records
         skill_job_list = [
             Job_Skill(
-                skill_id=skill_id,
+                skill_id=skill.id,
                 job_id=job_id,
-                created_by=job.created_by
+                Weight=skill.weight,
+                importance=skill.importance,
+                created_by=created_by
             )
-            for skill_id in set(skillsId)
+            for skill in skillsId
         ]
 
         db.add_all(skill_job_list)
         db.commit()
         db.refresh(job)
+        
         return job
 
     except SQLAlchemyError:
@@ -130,16 +270,29 @@ def update_job(
 
 def delete_job(JobId:int,created_by:int, db:Session = Depends(get_db)):
     try:
+        job = db.query(Job).filter(
+            Job.id == JobId,
+            Job.created_by == created_by,
+            Job.deleted == False
+        ).first()
+
         if not job:
             return None      
         
-        db.query(Job_Skill).filter(
-        Job_Skill.job_id == JobId,
-        Job_Skill.created_by == created_by
-        ).delete(synchronize_session=False)
+        jobsSkills = (db
+            .query(Job_Skill)
+            .filter(
+                Job_Skill.job_id == JobId,
+                Job_Skill.created_by == created_by,
+                Job_Skill.deleted == False
+            )
+            .all()
+        )
 
-        job = db.query(Job).filter(Job.id == JobId).first()
-        db.delete(job)
+        for jb in jobsSkills:
+            jb.deleted =True
+        
+        job.deleted = True
 
         db.commit()
         return {"message":"Job deleted"}

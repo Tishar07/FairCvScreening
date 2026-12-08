@@ -1,4 +1,3 @@
-
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,6 +10,7 @@ import {
 } from "chart.js";
 
 import { Line } from "react-chartjs-2";
+import { useTheme } from "../../Hooks/useTheme";
 
 ChartJS.register(
   CategoryScale,
@@ -23,6 +23,8 @@ ChartJS.register(
 );
 
 export default function PointComponent() {
+  const { chartColors } = useTheme();
+
   const data = {
     labels: [
       "January",
@@ -46,12 +48,12 @@ export default function PointComponent() {
 
         // Point styling
         pointBackgroundColor: "#22C55E",
-        pointBorderColor: "#1C1C1C",
+        pointBorderColor: chartColors.pointBorder,
         pointBorderWidth: 3,
         pointRadius: 6,
         pointHoverRadius: 9,
         pointHoverBackgroundColor: "#4ADE80",
-        pointHoverBorderColor: "#FFFFFF",
+        pointHoverBorderColor: chartColors.pointHoverBorder,
 
         // Area styling
         fill: true,
@@ -68,7 +70,7 @@ export default function PointComponent() {
       title: {
         display: true,
         text: "Monthly Applications",
-        color: "#F8FAFC",
+        color: chartColors.title,
         font: {
           size: 18,
           weight: "600"
@@ -81,7 +83,7 @@ export default function PointComponent() {
       legend: {
         position: "top",
         labels: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           usePointStyle: true,
           pointStyle: "circle",
           boxWidth: 8,
@@ -90,9 +92,11 @@ export default function PointComponent() {
       },
 
       tooltip: {
-        backgroundColor: "#0F172A",
-        titleColor: "#F8FAFC",
-        bodyColor: "#CBD5E1",
+        backgroundColor: chartColors.tooltipBg,
+        titleColor: chartColors.tooltipTitle,
+        bodyColor: chartColors.tooltipBody,
+        borderColor: chartColors.tooltipBorder,
+        borderWidth: 1,
         padding: 12,
         cornerRadius: 8
       }
@@ -101,7 +105,7 @@ export default function PointComponent() {
     scales: {
       x: {
         ticks: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           font: {
             size: 12
           }
@@ -117,12 +121,12 @@ export default function PointComponent() {
       y: {
         beginAtZero: true,
         ticks: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           precision: 0,
           padding: 8
         },
         grid: {
-          color: "rgba(148, 163, 184, 0.12)"
+          color: chartColors.grid
         },
         border: {
           display: false
@@ -132,17 +136,7 @@ export default function PointComponent() {
   };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "350px",
-        padding: "20px",
-        background: "linear-gradient(145deg, #1c1c1c, #292929)",
-        border: "1px solid #3a3a3a",
-        borderRadius: "16px",
-        boxSizing: "border-box"
-      }}
-    >
+    <div className="themis-chart-card">
       <Line data={data} options={options} />
     </div>
   );

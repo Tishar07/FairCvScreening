@@ -7,6 +7,7 @@ import {
 } from "chart.js";
 
 import { Doughnut } from "react-chartjs-2";
+import { useTheme } from "../../Hooks/useTheme";
 
 ChartJS.register(
   ArcElement,
@@ -16,6 +17,8 @@ ChartJS.register(
 );
 
 export default function DoughnutComponent() {
+  const { chartColors } = useTheme();
+
   const data = {
     labels: ["Shortlisted", "Rejected", "Pending"],
 
@@ -30,7 +33,7 @@ export default function DoughnutComponent() {
           "#FACC15"
         ],
 
-        borderColor: "#000000ff",
+        borderColor: chartColors.doughnutBorder,
         borderWidth: 2,
         hoverOffset: 8,
         borderRadius: 5,
@@ -48,7 +51,7 @@ export default function DoughnutComponent() {
       title: {
         display: true,
         text: "Screening Status",
-        color: "#F8FAFC",
+        color: chartColors.title,
         font: {
           size: 18,
           weight: "600"
@@ -61,7 +64,7 @@ export default function DoughnutComponent() {
       legend: {
         position: "bottom",
         labels: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           padding: 20,
           usePointStyle: true,
           pointStyle: "circle",
@@ -73,9 +76,11 @@ export default function DoughnutComponent() {
       },
 
       tooltip: {
-        backgroundColor: "#0F172A",
-        titleColor: "#F8FAFC",
-        bodyColor: "#CBD5E1",
+        backgroundColor: chartColors.tooltipBg,
+        titleColor: chartColors.tooltipTitle,
+        bodyColor: chartColors.tooltipBody,
+        borderColor: chartColors.tooltipBorder,
+        borderWidth: 1,
         padding: 12,
         cornerRadius: 8,
         displayColors: true
@@ -84,17 +89,7 @@ export default function DoughnutComponent() {
   };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "350px",
-        padding: "20px",
-        background: "linear-gradient(145deg, #1c1c1c, #292929)",
-        border: "1px solid #3a3a3a",
-        borderRadius: "16px",
-        boxSizing: "border-box"
-      }}
-    >
+    <div className="themis-chart-card">
       <Doughnut data={data} options={options} />
     </div>
   );

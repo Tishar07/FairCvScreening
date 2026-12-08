@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button, Dropdown, Modal, Spinner } from "react-bootstrap";
 import { Pen, Trash } from "react-bootstrap-icons";
+import { useTheme } from "../Hooks/useTheme";
 
 // Mock API function to simulate paginated chat history
 const fetchRecentChatsApi = async (page, limit = 8) => {
@@ -30,6 +31,7 @@ const fetchRecentChatsApi = async (page, limit = 8) => {
 };
 
 function ChatSideBarComponent() {
+  const { theme, isDark } = useTheme();
   // Infinite scroll & list states
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -105,7 +107,7 @@ function ChatSideBarComponent() {
       <div className="container-fluid d-flex flex-column justify-content-center align-items-center">
         <div className="container px-0">
           <Button
-            variant="outline-light"
+            variant={isDark ? "outline-light" : "outline-dark"}
             className="w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2"
             onClick={handleNewChat}
           >
@@ -130,12 +132,7 @@ function ChatSideBarComponent() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="d-flex align-items-center justify-content-between px-3 py-2 rounded-pill mb-2"
-              style={{
-                backgroundColor: "#212529",
-                color: "#ffffff",
-                transition: "background-color 0.2s ease",
-              }}
+              className="chat-sidebar-item d-flex align-items-center justify-content-between px-3 py-2 rounded-pill mb-2"
             >
               <span
                 className="fw-medium text-truncate me-2 small"
@@ -148,22 +145,21 @@ function ChatSideBarComponent() {
               <Dropdown align="end">
                 <Dropdown.Toggle
                   as="button"
-                  className="btn btn-link text-white p-0 border-0 shadow-none d-flex align-items-center"
+                  className="btn btn-link text-body p-0 border-0 shadow-none d-flex align-items-center"
                   style={{ textDecoration: "none" }}
                   title="Chat options"
                 >
                 </Dropdown.Toggle>
 
                 <Dropdown.Menu
-                  className="dropdown-menu-dark border-0 shadow-lg py-1 px-1 rounded-3"
-                  style={{ backgroundColor: "#2b2b2b" }}
+                  className={`dropdown-menu-${theme} chat-sidebar-dropdown border-0 shadow-lg py-1 px-1 rounded-3`}
                 >
                   <Dropdown.Item
                     onClick={() => handleOpenDelete(item)}
-                    className="d-flex align-items-center gap-2 text-danger-emphasis py-1 px-2 rounded-2"
+                    className="d-flex align-items-center gap-2 text-danger py-1 px-2 rounded-2"
                   >
-                    <Trash size={14} className="text-white" />
-                    <span className="text-white small">Delete</span>
+                    <Trash size={14} />
+                    <span className="small">Delete</span>
                   </Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown>
@@ -174,7 +170,7 @@ function ChatSideBarComponent() {
           <div ref={observerRef} className="py-2 text-center w-100">
             {loading && (
               <div className="d-flex justify-content-center align-items-center gap-2 text-secondary py-2">
-                <Spinner animation="border" size="sm" variant="light" />
+                <Spinner animation="border" size="sm" variant={isDark ? "light" : "dark"} />
                 <span className="small">Loading more...</span>
               </div>
             )}
@@ -195,14 +191,14 @@ function ChatSideBarComponent() {
         show={showModal}
         onHide={() => setShowModal(false)}
         centered
-        contentClassName="bg-dark text-white border-secondary rounded-4 shadow"
+        contentClassName="border-secondary rounded-4 shadow"
       >
-        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+        <Modal.Header closeButton className="border-secondary">
           <Modal.Title className="fs-6 fw-bold">Delete Chat?</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="small text-secondary">
+        <Modal.Body className="small text-body-secondary">
           Are you sure you want to delete{" "}
-          <strong className="text-white">"{itemToDelete?.title}"</strong>? This
+          <strong className="text-body">"{itemToDelete?.title}"</strong>? This
           action cannot be undone.
         </Modal.Body>
         <Modal.Footer className="border-secondary pt-2 pb-2">

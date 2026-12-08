@@ -22,7 +22,7 @@ body,
     display: flex;
     flex-direction: column;
 
-    background: #181818;
+    background: var(--bg-page);
 
     overflow: hidden;
 }
@@ -37,7 +37,7 @@ body,
 
     width: 100%;
 
-    background: #181818;
+    background: var(--bg-page);
 
     position: relative;
     z-index: 1020;
@@ -58,7 +58,7 @@ body,
     display: flex;
     flex-direction: row;
 
-    background: #181818;
+    background: var(--bg-page);
 
     overflow: hidden;
 }
@@ -78,11 +78,11 @@ body,
 
     padding-top: 8px;
 
-    background: #181818;
+    background: var(--bg-page);
 
     overflow: hidden;
 
-    border-right: 2px solid rgba(255, 255, 255, 0.08);
+    border-right: 2px solid var(--border-subtle);
 }
 
 
@@ -99,11 +99,11 @@ body,
 
 
 .sidebar-toggle-button:hover {
-    color: white;
+    color: var(--text-strong);
 
-    background: #303030;
+    background: var(--bg-surface-hover);
 
-    border-color: #777;
+    border-color: var(--border-strong);
 }
 
 
@@ -125,33 +125,56 @@ body,
     width: 250px;
     height: 100%;
 
-    background: #181818;
+    background: var(--bg-page);
 
-    color: white;
+    color: var(--text-primary);
 
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
 
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-.chat-sidebar-container::-webkit-scrollbar {
-    width: 6px;
+.chat-sidebar-item {
+    background-color: var(--bg-surface-subtle);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.chat-sidebar-container::-webkit-scrollbar-track {
-    background: transparent;
+.chat-sidebar-item:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-default);
 }
 
-.chat-sidebar-container::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 3px;
+.chat-sidebar-dropdown {
+    background-color: var(--bg-surface-elevated);
+    border: 1px solid var(--border-default) !important;
 }
 
-.chat-sidebar-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.4);
+@supports not (scrollbar-color: auto) {
+    .chat-sidebar-container {
+        scrollbar-width: auto;
+    }
+
+    .chat-sidebar-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .chat-sidebar-container::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+    }
+
+    .chat-sidebar-container::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 3px;
+    }
+
+    .chat-sidebar-container::-webkit-scrollbar-thumb:hover {
+        background: var(--scrollbar-thumb-hover);
+    }
 }
 
 
@@ -167,7 +190,7 @@ body,
 
     height: 100%;
 
-    background: #181818;
+    background: var(--bg-page);
 
     overflow: hidden;
 

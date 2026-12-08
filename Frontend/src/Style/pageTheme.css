@@ -1,3 +1,319 @@
+/* ==========================================================================
+   ThemisCV Global Theme Tokens & Light/Dark Mode Foundation
+   --------------------------------------------------------------------------
+   To support light/dark mode on future pages:
+   1. Use CSS custom properties defined below (e.g., var(--bg-surface),
+      var(--text-primary), var(--border-default)) or reusable utility classes
+      like .themis-card.
+   2. Bootstrap 5.3 components automatically adapt via [data-bs-theme] on <html>.
+   3. For JS-driven UI (Chart.js, Toastify, external widgets), read
+      `const { theme, isDark, chartColors } = useTheme();` from Hooks/useTheme.js.
+   ========================================================================== */
+
+:root {
+    color-scheme: light dark;
+
+    /* Light palette defaults (fallback when light-dark() is unsupported) */
+    --bg-page-light: #f4f6f9;
+    --bg-page-dark: #181818;
+
+    --bg-surface-light: #ffffff;
+    --bg-surface-dark: #1c1c1c;
+
+    --bg-surface-elevated-light: #ffffff;
+    --bg-surface-elevated-dark: #242424;
+
+    --bg-surface-subtle-light: #eef2f6;
+    --bg-surface-subtle-dark: #252525;
+
+    --bg-surface-hover-light: #e2e8f0;
+    --bg-surface-hover-dark: #303030;
+
+    --bg-table-head-light: #f1f5f9;
+    --bg-table-head-dark: #292929;
+
+    --bg-navbar-light: rgba(255, 255, 255, 0.92);
+    --bg-navbar-dark: rgb(52, 58, 64);
+
+    --bg-card-start-light: #ffffff;
+    --bg-card-end-light: #f8fafc;
+    --bg-card-start-dark: #1c1c1c;
+    --bg-card-end-dark: #292929;
+
+    --text-strong-light: #0f172a;
+    --text-strong-dark: #ffffff;
+
+    --text-primary-light: #1e293b;
+    --text-primary-dark: #f0f0f0;
+
+    --text-secondary-light: #475569;
+    --text-secondary-dark: #cbd5e1;
+
+    --text-muted-light: #64748b;
+    --text-muted-dark: #8f8f8f;
+
+    --border-subtle-light: #e2e8f0;
+    --border-subtle-dark: rgba(255, 255, 255, 0.08);
+
+    --border-default-light: #cbd5e1;
+    --border-default-dark: #3a3a3a;
+
+    --border-strong-light: #94a3b8;
+    --border-strong-dark: #4a4a4a;
+
+    --shadow-card-light: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --shadow-card-dark: 0 8px 24px rgba(0, 0, 0, 0.3);
+
+    --accent-orange: #ff6600;
+    --accent-orange-hover-light: rgba(255, 102, 0, 0.12);
+    --accent-orange-hover-dark: rgba(246, 128, 59, 0.15);
+
+    --accent-blue-light: #2563eb;
+    --accent-blue-dark: #3b82f6;
+    --accent-blue-soft-light: rgba(37, 99, 235, 0.12);
+    --accent-blue-soft-dark: rgba(59, 130, 246, 0.16);
+    --accent-blue-border-light: rgba(37, 99, 235, 0.35);
+    --accent-blue-border-dark: rgba(59, 130, 246, 0.4);
+    --accent-blue-text-light: #1d4ed8;
+    --accent-blue-text-dark: #93c5fd;
+
+    --status-success-bg-light: #dcfce7;
+    --status-success-bg-dark: #203d2c;
+    --status-success-text-light: #166534;
+    --status-success-text-dark: #7ee2a8;
+    --status-success-border-light: #86efac;
+    --status-success-border-dark: #315b42;
+
+    --status-danger-bg-light: #fee2e2;
+    --status-danger-bg-dark: #3d2020;
+    --status-danger-text-light: #991b1b;
+    --status-danger-text-dark: #e27e7e;
+    --status-danger-border-light: #fca5a5;
+    --status-danger-border-dark: #633333;
+
+    --status-warning-bg-light: #fef3c7;
+    --status-warning-bg-dark: #3d3520;
+    --status-warning-text-light: #92400e;
+    --status-warning-text-dark: #e2c87e;
+
+    --status-neutral-bg-light: #e2e8f0;
+    --status-neutral-bg-dark: #333333;
+    --status-neutral-text-light: #475569;
+    --status-neutral-text-dark: #bdbdbd;
+
+    --chat-bar-bg-light: #ffffff;
+    --chat-bar-bg-dark: #313131;
+    --chat-bar-border-light: #cbd5e1;
+    --chat-bar-border-dark: #444444;
+    --chat-bar-focus-light: #94a3b8;
+    --chat-bar-focus-dark: #666666;
+    --chat-user-bubble-light: #e2e8f0;
+    --chat-user-bubble-dark: #303030;
+    --chat-send-bg-light: #18181b;
+    --chat-send-bg-dark: #ffffff;
+    --chat-send-text-light: #ffffff;
+    --chat-send-text-dark: #181818;
+    --chat-send-hover-light: #27272a;
+    --chat-send-hover-dark: #e0e0e0;
+
+    --scrollbar-track: transparent;
+    --scrollbar-thumb-light: rgba(15, 23, 42, 0.22);
+    --scrollbar-thumb-dark: rgba(255, 255, 255, 0.2);
+    --scrollbar-thumb-hover-light: rgba(15, 23, 42, 0.38);
+    --scrollbar-thumb-hover-dark: rgba(255, 255, 255, 0.4);
+
+    /* Active semantic tokens (Light default for non-light-dark() browsers) */
+    --bg-page: var(--bg-page-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-surface-elevated: var(--bg-surface-elevated-light);
+    --bg-surface-subtle: var(--bg-surface-subtle-light);
+    --bg-surface-hover: var(--bg-surface-hover-light);
+    --bg-table-head: var(--bg-table-head-light);
+    --bg-navbar: var(--bg-navbar-light);
+    --bg-card-start: var(--bg-card-start-light);
+    --bg-card-end: var(--bg-card-end-light);
+    --text-strong: var(--text-strong-light);
+    --text-primary: var(--text-primary-light);
+    --text-secondary: var(--text-secondary-light);
+    --text-muted: var(--text-muted-light);
+    --border-subtle: var(--border-subtle-light);
+    --border-default: var(--border-default-light);
+    --border-strong: var(--border-strong-light);
+    --shadow-card: var(--shadow-card-light);
+    --accent-orange-hover: var(--accent-orange-hover-light);
+    --accent-blue: var(--accent-blue-light);
+    --accent-blue-soft: var(--accent-blue-soft-light);
+    --accent-blue-border: var(--accent-blue-border-light);
+    --accent-blue-text: var(--accent-blue-text-light);
+    --status-success-bg: var(--status-success-bg-light);
+    --status-success-text: var(--status-success-text-light);
+    --status-success-border: var(--status-success-border-light);
+    --status-danger-bg: var(--status-danger-bg-light);
+    --status-danger-text: var(--status-danger-text-light);
+    --status-danger-border: var(--status-danger-border-light);
+    --status-warning-bg: var(--status-warning-bg-light);
+    --status-warning-text: var(--status-warning-text-light);
+    --status-neutral-bg: var(--status-neutral-bg-light);
+    --status-neutral-text: var(--status-neutral-text-light);
+    --chat-bar-bg: var(--chat-bar-bg-light);
+    --chat-bar-border: var(--chat-bar-border-light);
+    --chat-bar-focus: var(--chat-bar-focus-light);
+    --chat-user-bubble: var(--chat-user-bubble-light);
+    --chat-send-bg: var(--chat-send-bg-light);
+    --chat-send-text: var(--chat-send-text-light);
+    --chat-send-hover: var(--chat-send-hover-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
+    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-light);
+
+    accent-color: var(--accent-orange);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+}
+
+/* Fallback for browsers without light-dark() support */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-bs-theme="light"]) {
+        --bg-page: var(--bg-page-dark);
+        --bg-surface: var(--bg-surface-dark);
+        --bg-surface-elevated: var(--bg-surface-elevated-dark);
+        --bg-surface-subtle: var(--bg-surface-subtle-dark);
+        --bg-surface-hover: var(--bg-surface-hover-dark);
+        --bg-table-head: var(--bg-table-head-dark);
+        --bg-navbar: var(--bg-navbar-dark);
+        --bg-card-start: var(--bg-card-start-dark);
+        --bg-card-end: var(--bg-card-end-dark);
+        --text-strong: var(--text-strong-dark);
+        --text-primary: var(--text-primary-dark);
+        --text-secondary: var(--text-secondary-dark);
+        --text-muted: var(--text-muted-dark);
+        --border-subtle: var(--border-subtle-dark);
+        --border-default: var(--border-default-dark);
+        --border-strong: var(--border-strong-dark);
+        --shadow-card: var(--shadow-card-dark);
+        --accent-orange-hover: var(--accent-orange-hover-dark);
+        --accent-blue: var(--accent-blue-dark);
+        --accent-blue-soft: var(--accent-blue-soft-dark);
+        --accent-blue-border: var(--accent-blue-border-dark);
+        --accent-blue-text: var(--accent-blue-text-dark);
+        --status-success-bg: var(--status-success-bg-dark);
+        --status-success-text: var(--status-success-text-dark);
+        --status-success-border: var(--status-success-border-dark);
+        --status-danger-bg: var(--status-danger-bg-dark);
+        --status-danger-text: var(--status-danger-text-dark);
+        --status-danger-border: var(--status-danger-border-dark);
+        --status-warning-bg: var(--status-warning-bg-dark);
+        --status-warning-text: var(--status-warning-text-dark);
+        --status-neutral-bg: var(--status-neutral-bg-dark);
+        --status-neutral-text: var(--status-neutral-text-dark);
+        --chat-bar-bg: var(--chat-bar-bg-dark);
+        --chat-bar-border: var(--chat-bar-border-dark);
+        --chat-bar-focus: var(--chat-bar-focus-dark);
+        --chat-user-bubble: var(--chat-user-bubble-dark);
+        --chat-send-bg: var(--chat-send-bg-dark);
+        --chat-send-text: var(--chat-send-text-dark);
+        --chat-send-hover: var(--chat-send-hover-dark);
+        --scrollbar-thumb: var(--scrollbar-thumb-dark);
+        --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-dark);
+    }
+}
+
+:root[data-bs-theme="dark"] {
+    --bg-page: var(--bg-page-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-surface-elevated: var(--bg-surface-elevated-dark);
+    --bg-surface-subtle: var(--bg-surface-subtle-dark);
+    --bg-surface-hover: var(--bg-surface-hover-dark);
+    --bg-table-head: var(--bg-table-head-dark);
+    --bg-navbar: var(--bg-navbar-dark);
+    --bg-card-start: var(--bg-card-start-dark);
+    --bg-card-end: var(--bg-card-end-dark);
+    --text-strong: var(--text-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-default: var(--border-default-dark);
+    --border-strong: var(--border-strong-dark);
+    --shadow-card: var(--shadow-card-dark);
+    --accent-orange-hover: var(--accent-orange-hover-dark);
+    --accent-blue: var(--accent-blue-dark);
+    --accent-blue-soft: var(--accent-blue-soft-dark);
+    --accent-blue-border: var(--accent-blue-border-dark);
+    --accent-blue-text: var(--accent-blue-text-dark);
+    --status-success-bg: var(--status-success-bg-dark);
+    --status-success-text: var(--status-success-text-dark);
+    --status-success-border: var(--status-success-border-dark);
+    --status-danger-bg: var(--status-danger-bg-dark);
+    --status-danger-text: var(--status-danger-text-dark);
+    --status-danger-border: var(--status-danger-border-dark);
+    --status-warning-bg: var(--status-warning-bg-dark);
+    --status-warning-text: var(--status-warning-text-dark);
+    --status-neutral-bg: var(--status-neutral-bg-dark);
+    --status-neutral-text: var(--status-neutral-text-dark);
+    --chat-bar-bg: var(--chat-bar-bg-dark);
+    --chat-bar-border: var(--chat-bar-border-dark);
+    --chat-bar-focus: var(--chat-bar-focus-dark);
+    --chat-user-bubble: var(--chat-user-bubble-dark);
+    --chat-send-bg: var(--chat-send-bg-dark);
+    --chat-send-text: var(--chat-send-text-dark);
+    --chat-send-hover: var(--chat-send-hover-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-dark);
+}
+
+@supports (color: light-dark(white, black)) {
+    :root {
+        --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+        --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+        --bg-surface-elevated: light-dark(var(--bg-surface-elevated-light), var(--bg-surface-elevated-dark));
+        --bg-surface-subtle: light-dark(var(--bg-surface-subtle-light), var(--bg-surface-subtle-dark));
+        --bg-surface-hover: light-dark(var(--bg-surface-hover-light), var(--bg-surface-hover-dark));
+        --bg-table-head: light-dark(var(--bg-table-head-light), var(--bg-table-head-dark));
+        --bg-navbar: light-dark(var(--bg-navbar-light), var(--bg-navbar-dark));
+        --bg-card-start: light-dark(var(--bg-card-start-light), var(--bg-card-start-dark));
+        --bg-card-end: light-dark(var(--bg-card-end-light), var(--bg-card-end-dark));
+        --text-strong: light-dark(var(--text-strong-light), var(--text-strong-dark));
+        --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+        --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+        --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+        --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+        --border-default: light-dark(var(--border-default-light), var(--border-default-dark));
+        --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+        --shadow-card: light-dark(var(--shadow-card-light), var(--shadow-card-dark));
+        --accent-orange-hover: light-dark(var(--accent-orange-hover-light), var(--accent-orange-hover-dark));
+        --accent-blue: light-dark(var(--accent-blue-light), var(--accent-blue-dark));
+        --accent-blue-soft: light-dark(var(--accent-blue-soft-light), var(--accent-blue-soft-dark));
+        --accent-blue-border: light-dark(var(--accent-blue-border-light), var(--accent-blue-border-dark));
+        --accent-blue-text: light-dark(var(--accent-blue-text-light), var(--accent-blue-text-dark));
+        --status-success-bg: light-dark(var(--status-success-bg-light), var(--status-success-bg-dark));
+        --status-success-text: light-dark(var(--status-success-text-light), var(--status-success-text-dark));
+        --status-success-border: light-dark(var(--status-success-border-light), var(--status-success-border-dark));
+        --status-danger-bg: light-dark(var(--status-danger-bg-light), var(--status-danger-bg-dark));
+        --status-danger-text: light-dark(var(--status-danger-text-light), var(--status-danger-text-dark));
+        --status-danger-border: light-dark(var(--status-danger-border-light), var(--status-danger-border-dark));
+        --status-warning-bg: light-dark(var(--status-warning-bg-light), var(--status-warning-bg-dark));
+        --status-warning-text: light-dark(var(--status-warning-text-light), var(--status-warning-text-dark));
+        --status-neutral-bg: light-dark(var(--status-neutral-bg-light), var(--status-neutral-bg-dark));
+        --status-neutral-text: light-dark(var(--status-neutral-text-light), var(--status-neutral-text-dark));
+        --chat-bar-bg: light-dark(var(--chat-bar-bg-light), var(--chat-bar-bg-dark));
+        --chat-bar-border: light-dark(var(--chat-bar-border-light), var(--chat-bar-border-dark));
+        --chat-bar-focus: light-dark(var(--chat-bar-focus-light), var(--chat-bar-focus-dark));
+        --chat-user-bubble: light-dark(var(--chat-user-bubble-light), var(--chat-user-bubble-dark));
+        --chat-send-bg: light-dark(var(--chat-send-bg-light), var(--chat-send-bg-dark));
+        --chat-send-text: light-dark(var(--chat-send-text-light), var(--chat-send-text-dark));
+        --chat-send-hover: light-dark(var(--chat-send-hover-light), var(--chat-send-hover-dark));
+        --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+        --scrollbar-thumb-hover: light-dark(var(--scrollbar-thumb-hover-light), var(--scrollbar-thumb-hover-dark));
+    }
+}
+
 html,
 body,
 #root {
@@ -7,5 +323,32 @@ body,
 }
 
 body {
-    background: #181818;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Reusable themed surface helpers for current and future pages */
+.themis-card {
+    background: linear-gradient(145deg, var(--bg-card-start), var(--bg-card-end));
+    border: 1px solid var(--border-default);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    color: var(--text-primary);
+}
+
+.themis-card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border-default);
+}
+
+.themis-chart-card {
+    width: 100%;
+    height: 350px;
+    padding: 20px;
+    background: linear-gradient(145deg, var(--bg-card-start), var(--bg-card-end));
+    border: 1px solid var(--border-default);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    box-sizing: border-box;
 }

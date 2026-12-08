@@ -1,4 +1,3 @@
-
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,6 +9,7 @@ import {
 } from "chart.js";
 
 import { Bar } from "react-chartjs-2";
+import { useTheme } from "../../Hooks/useTheme";
 
 ChartJS.register(
   CategoryScale,
@@ -21,6 +21,8 @@ ChartJS.register(
 );
 
 export default function BarComponent() {
+  const { chartColors } = useTheme();
+
   const data = {
     labels: [
       "Engineering",
@@ -56,7 +58,7 @@ export default function BarComponent() {
       title: {
         display: true,
         text: "Applications per Department",
-        color: "#F8FAFC",
+        color: chartColors.title,
         font: {
           size: 18,
           weight: "600"
@@ -69,7 +71,7 @@ export default function BarComponent() {
       legend: {
         position: "top",
         labels: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           usePointStyle: true,
           pointStyle: "circle",
           boxWidth: 8,
@@ -81,9 +83,11 @@ export default function BarComponent() {
       },
 
       tooltip: {
-        backgroundColor: "#0F172A",
-        titleColor: "#F8FAFC",
-        bodyColor: "#CBD5E1",
+        backgroundColor: chartColors.tooltipBg,
+        titleColor: chartColors.tooltipTitle,
+        bodyColor: chartColors.tooltipBody,
+        borderColor: chartColors.tooltipBorder,
+        borderWidth: 1,
         padding: 12,
         cornerRadius: 8,
         displayColors: true
@@ -95,7 +99,7 @@ export default function BarComponent() {
         beginAtZero: true,
 
         ticks: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           precision: 0,
           stepSize: 10
         },
@@ -103,11 +107,11 @@ export default function BarComponent() {
         title: {
           display: true,
           text: "Number of Applications",
-          color: "#CBD5E1"
+          color: chartColors.text
         },
 
         grid: {
-          color: "rgba(148, 163, 184, 0.12)"
+          color: chartColors.grid
         },
 
         border: {
@@ -117,7 +121,7 @@ export default function BarComponent() {
 
       y: {
         ticks: {
-          color: "#CBD5E1",
+          color: chartColors.text,
           font: {
             size: 12
           }
@@ -135,17 +139,7 @@ export default function BarComponent() {
   };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "350px",
-        padding: "20px",
-        background: "linear-gradient(145deg, #1c1c1c, #292929)",
-        border: "1px solid #3a3a3a",
-        borderRadius: "16px",
-        boxSizing: "border-box"
-      }}
-    >
+    <div className="themis-chart-card">
       <Bar data={data} options={options} />
     </div>
   );

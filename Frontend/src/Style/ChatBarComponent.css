@@ -19,11 +19,11 @@
     margin-bottom: 8px;
     padding: 8px 14px;
 
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: var(--status-danger-bg);
+    border: 1px solid var(--status-danger-border);
     border-radius: 12px;
 
-    color: #fca5a5;
+    color: var(--status-danger-text);
     font-size: 13px;
     font-weight: 500;
 
@@ -56,10 +56,11 @@
     margin-bottom: 8px;
     padding: 8px 12px;
 
-    background: #f1f1f1;
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-default);
     border-radius: 12px;
 
-    color: #333;
+    color: var(--text-primary);
     font-size: 14px;
 }
 
@@ -79,13 +80,13 @@
     border: none;
     background: transparent;
 
-    color: #666;
+    color: var(--text-muted);
 
     cursor: pointer;
 }
 
 .remove-file-button:hover {
-    color: #222;
+    color: var(--text-strong);
 }
 
 /* =========================================
@@ -101,17 +102,18 @@
 
     padding: 8px 10px;
 
-    background: #313131;
+    background: var(--chat-bar-bg);
 
-    border: 1px solid #444;
+    border: 1px solid var(--chat-bar-border);
     border-radius: 30px;
 
     box-sizing: border-box;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .chat-bar:focus-within {
-    border-color: #666;
+    border-color: var(--chat-bar-focus);
 }
 
 .chat-bar.chat-bar-error {
@@ -158,35 +160,35 @@
 
 /* When no job is selected */
 .job-dropdown-toggle.no-job {
-    background: #252525;
-    color: #b0b0b0;
-    border-color: #4a4a4a;
+    background: var(--bg-surface-subtle);
+    color: var(--text-secondary);
+    border-color: var(--border-strong);
 }
 
 .job-dropdown-toggle.no-job:hover:not(:disabled) {
-    background: #383838;
-    color: #ffffff;
-    border-color: #666666;
+    background: var(--bg-surface-hover);
+    color: var(--text-strong);
+    border-color: var(--border-strong);
 }
 
 /* When a job IS selected */
 .job-dropdown-toggle.has-job {
-    background: rgba(59, 130, 246, 0.16);
-    color: #93c5fd;
-    border-color: rgba(59, 130, 246, 0.4);
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+    border-color: var(--accent-blue-border);
 }
 
 .job-dropdown-toggle.has-job:hover:not(:disabled) {
-    background: rgba(59, 130, 246, 0.25);
-    color: #bfdbfe;
-    border-color: rgba(59, 130, 246, 0.6);
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+    border-color: var(--accent-blue);
 }
 
 /* When in error state */
 .job-dropdown-toggle.job-error {
     border-color: #ef4444 !important;
-    background: rgba(239, 68, 68, 0.18) !important;
-    color: #fca5a5 !important;
+    background: var(--status-danger-bg) !important;
+    color: var(--status-danger-text) !important;
     animation: shakeError 0.3s ease-in-out;
 }
 
@@ -219,8 +221,8 @@
 
 /* Dropdown Menu */
 .job-dropdown-menu {
-    background-color: #242424 !important;
-    border: 1px solid #3d3d3d !important;
+    background-color: var(--bg-surface-elevated) !important;
+    border: 1px solid var(--border-default) !important;
     border-radius: 14px !important;
     padding: 6px !important;
 
@@ -230,7 +232,7 @@
     overflow-y: auto;
 
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
     margin-bottom: 10px !important;
     z-index: 1050;
@@ -241,7 +243,7 @@
     font-weight: 700 !important;
     letter-spacing: 0.6px !important;
     text-transform: uppercase !important;
-    color: #888888 !important;
+    color: var(--text-muted) !important;
     padding: 6px 12px 4px !important;
 }
 
@@ -254,7 +256,7 @@
     padding: 8px 12px !important;
     border-radius: 8px !important;
 
-    color: #e5e5e5 !important;
+    color: var(--text-primary) !important;
     font-size: 13px !important;
 
     background: transparent;
@@ -265,13 +267,21 @@
 
 .job-menu-item:hover,
 .job-menu-item:focus {
-    background-color: #333333 !important;
-    color: #ffffff !important;
+    background-color: var(--bg-surface-hover) !important;
+    color: var(--text-strong) !important;
 }
 
 .job-menu-item.active {
-    background-color: #1e3a8a !important;
+    background-color: var(--accent-blue) !important;
     color: #ffffff !important;
+}
+
+.job-menu-item.active .job-item-dept {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.job-menu-item.active .job-item-check {
+    color: #ffffff;
 }
 
 .job-item-content {
@@ -290,18 +300,18 @@
 
 .job-item-dept {
     font-size: 11px;
-    color: #9ca3af;
+    color: var(--text-muted);
     margin-top: 2px;
 }
 
 .job-item-check {
     margin-left: 8px;
-    color: #60a5fa;
+    color: var(--accent-blue-text);
     flex-shrink: 0;
 }
 
 .job-clear-item {
-    color: #f87171 !important;
+    color: var(--status-danger-text) !important;
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
@@ -309,12 +319,12 @@
 }
 
 .job-clear-item:hover {
-    background-color: rgba(239, 68, 68, 0.15) !important;
-    color: #fca5a5 !important;
+    background-color: var(--status-danger-bg) !important;
+    color: var(--status-danger-text) !important;
 }
 
 .job-menu-divider {
-    border-color: #3a3a3a !important;
+    border-color: var(--border-default) !important;
     margin: 4px 0 !important;
 }
 
@@ -334,12 +344,12 @@
 
     padding: 0 12px;
 
-    color: #ffffff;
+    color: var(--text-strong);
     font-size: 15px;
 }
 
 .chat-input::placeholder {
-    color: #888;
+    color: var(--text-muted);
 }
 
 /* =========================================
@@ -368,32 +378,32 @@
 
 .chat-bar-button {
     background: transparent;
-    color: #777;
+    color: var(--text-muted);
 }
 
 .chat-bar-button:hover:not(:disabled) {
-    background: #3e3e3e;
-    color: #ddd;
+    background: var(--bg-surface-hover);
+    color: var(--text-strong);
 }
 
 /* Send */
 
 .send-button {
-    background: #ffffff;
-    color: #181818;
+    background: var(--chat-send-bg);
+    color: var(--chat-send-text);
 }
 
 .send-button:hover:not(:disabled) {
-    background: #e0e0e0;
+    background: var(--chat-send-hover);
     transform: scale(1.04);
 }
 
 .send-button:disabled,
 .chat-bar-button:disabled {
-    opacity: 0.3;
+    opacity: 0.35;
     cursor: not-allowed;
-    background: #282828;
-    color: #666;
+    background: var(--bg-surface-subtle);
+    color: var(--text-muted);
     transform: none;
 }
 

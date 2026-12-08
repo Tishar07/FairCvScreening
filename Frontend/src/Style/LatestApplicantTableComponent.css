@@ -1,0 +1,141 @@
+/* Main DataTable container */
+.dt-container {
+    width: 100%;
+    color: var(--text-primary) !important;
+}
+
+/* Table */
+table.dataTable.faircv-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+
+/* Table headers */
+table.dataTable.faircv-table thead th {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+    text-align: left !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    border-top: none !important;
+    padding: 12px 10px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+/* Table body */
+table.dataTable.faircv-table tbody tr {
+    background: transparent !important;
+}
+
+/* Table cells */
+table.dataTable.faircv-table tbody td {
+    background: transparent !important;
+    color: var(--text-primary) !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    padding: 12px 10px !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    white-space: nowrap;
+}
+
+/* Hover effect */
+table.dataTable.faircv-table tbody tr:hover td {
+    background: var(--bg-surface-hover) !important;
+    color: var(--text-strong) !important;
+}
+
+/* Remove default odd/even styling */
+table.dataTable.faircv-table tbody tr.odd,
+table.dataTable.faircv-table tbody tr.even {
+    background: transparent !important;
+}
+
+/* Sorting icons */
+table.dataTable.faircv-table thead .dt-column-order {
+    color: var(--text-muted) !important;
+}
+
+/* Remove last row border */
+table.dataTable.faircv-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Remove default DataTables bottom spacing */
+.dt-container .dt-layout-row:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* Remove default focus outline */
+table.dataTable.faircv-table th:focus,
+table.dataTable.faircv-table td:focus {
+    outline: none;
+}
+
+/* Score & status pills */
+.applicant-score-badge {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.applicant-status-badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.applicant-status-badge--shortlisted {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+}
+
+.applicant-status-badge--rejected {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-text);
+}
+
+.applicant-status-badge--pending {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+}
+
+.applicant-status-badge--default {
+    background: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+}
+
+.applicant-actions-group {
+    display: flex;
+    gap: 8px;
+}
+
+.applicant-action-btn {
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 0.875rem;
+}
+
+.applicant-action-btn--view {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border: 1px solid var(--status-success-border);
+}
+
+.applicant-action-btn--delete {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-text);
+    border: 1px solid var(--status-danger-border);
+}
