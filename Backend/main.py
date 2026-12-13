@@ -10,6 +10,7 @@ from routers.chat_router import router as Chat_router
 from routers.ocr import router as ocr_router 
 from routers.applicant_router import router as applicant_router
 from  routers.department_router import router as department_router
+from routers.skill_router import router as skill_router
 
 
 app = FastAPI()
@@ -32,4 +33,5 @@ app.include_router(Chat_router)
 app.include_router(ocr_router)
 app.include_router(applicant_router)
 app.include_router(department_router)
+app.include_router(skill_router)
 

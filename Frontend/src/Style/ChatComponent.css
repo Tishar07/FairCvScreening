@@ -17,6 +17,35 @@
     overflow: hidden;
 }
 
+.chat-conversation-header {
+    flex-shrink: 0;
+    padding: 10px 30px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-page);
+    display: flex;
+    align-items: center;
+}
+
+.chat-conversation-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-history-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    min-height: 160px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
 
 /* =========================================
    CHAT MESSAGES
@@ -185,9 +214,51 @@
 
     line-height: 1.6;
 
-    white-space: pre-wrap;
-
     overflow-wrap: break-word;
+}
+
+.ai-message p:last-child,
+.ai-message ul:last-child,
+.ai-message ol:last-child,
+.ai-message pre:last-child {
+    margin-bottom: 0;
+}
+
+.ai-message pre {
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px;
+    overflow-x: auto;
+}
+
+.ai-message code {
+    background: var(--bg-surface-subtle);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+.ai-message pre code {
+    background: transparent;
+    padding: 0;
+}
+
+.ai-message table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+}
+
+.ai-message th,
+.ai-message td {
+    border: 1px solid var(--border-default);
+    padding: 6px 10px;
+    text-align: left;
+}
+
+.ai-message th {
+    background: var(--bg-table-head);
 }
 
 .loading-message {

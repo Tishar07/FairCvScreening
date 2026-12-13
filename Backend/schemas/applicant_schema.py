@@ -1,5 +1,5 @@
-from pydantic import BaseModel,Field
-from typing import Any
+from pydantic import BaseModel, Field
+from typing import Any, Optional
 
 class CreateApplicantRequest(BaseModel):
     firstName: str
@@ -16,4 +16,5 @@ class UpdateApplicantRequest(BaseModel):
     lastName: str
     email: str
     phone: str
+    status: Optional[str] = None
     parsed_text: dict[str, Any] = Field(default_factory=dict)

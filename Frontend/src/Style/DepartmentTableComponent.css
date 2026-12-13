@@ -1,0 +1,191 @@
+/* Main container */
+.department-container {
+    width: 100%;
+    color: var(--text-strong);
+}
+
+/* Header */
+.department-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+.department-table-header h5 {
+    color: var(--text-strong);
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.department-table-header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* Search bar */
+.department-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 9px;
+    padding: 0 13px;
+    width: 300px;
+    height: 42px;
+    transition: border-color 0.2s ease;
+}
+
+.department-search:focus-within {
+    border-color: #3978c5;
+}
+
+.department-search i {
+    color: var(--text-muted);
+}
+
+.department-search input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-strong);
+    width: 100%;
+    font-size: 0.9rem;
+}
+
+.department-search input::placeholder {
+    color: var(--text-muted);
+}
+
+.department-search .clear-search {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+/* Table wrapper */
+.department-table-wrapper {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    padding: 15px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+/* DataTable */
+.department-data-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    color: var(--text-primary) !important;
+    margin-top: 0 !important;
+}
+
+/* Table header */
+.department-data-table thead th {
+    background: var(--bg-table-head) !important;
+    color: var(--text-strong) !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem;
+    padding: 15px 12px !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    white-space: nowrap;
+}
+
+/* Table body */
+.department-data-table tbody td {
+    background: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+    padding: 14px 12px !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    font-size: 0.88rem;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.department-data-table tbody tr:hover td {
+    background: var(--bg-surface-hover) !important;
+}
+
+/* Remove last row border */
+.department-data-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Sorting icons */
+.department-table-wrapper table.dataTable thead > tr > th span.dt-column-order {
+    color: var(--text-muted);
+}
+
+/* Action buttons */
+.department-table-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.department-table-actions button {
+    white-space: nowrap;
+}
+
+/* Pagination and information */
+.department-table-wrapper .dt-container .dt-layout-row:last-child {
+    margin-top: 18px;
+}
+
+.department-table-wrapper .dt-info {
+    color: var(--text-muted) !important;
+    font-size: 0.85rem;
+}
+
+.department-table-wrapper .dt-paging button {
+    background: var(--bg-table-head) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-default) !important;
+    border-radius: 6px !important;
+    margin: 0 3px !important;
+    padding: 6px 11px !important;
+}
+
+.department-table-wrapper .dt-paging button.current {
+    background: #3978c5 !important;
+    color: #fff !important;
+    border-color: #3978c5 !important;
+}
+
+.department-table-wrapper .dt-paging button:hover:not(.current) {
+    background: var(--bg-surface-hover) !important;
+    color: var(--text-strong) !important;
+}
+
+/* Remove default DataTables search and length controls */
+.department-table-wrapper .dt-search,
+.department-table-wrapper .dt-length {
+    display: none !important;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    .department-table-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .department-search {
+        width: 100%;
+    }
+
+    .department-table-wrapper {
+        padding: 10px;
+    }
+
+    .department-table-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

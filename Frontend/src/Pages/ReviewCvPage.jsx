@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
     Button,
     Collapse,
@@ -18,6 +19,33 @@ import "../Style/sidebarChat.css";
 
 function ReviewCVPage() {
     const [open, setOpen] = useState(true);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const rawConversationParam = searchParams.get("conversation");
+    const parsedId = rawConversationParam ? Number(rawConversationParam) : null;
+    const activeConversationId =
+        parsedId && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
+
+    const handleSelectConversation = (conversationId) => {
+        if (!conversationId) {
+            setSearchParams({});
+            return;
+        }
+        setSearchParams({ conversation: String(conversationId) });
+    };
+
+    const handleNewChat = () => {
+        setSearchParams({});
+    };
+
+    const handleConversationCreated = (conversation) => {
+        if (conversation?.id) {
+            setSearchParams(
+                { conversation: String(conversation.id) },
+                { replace: true }
+            );
+        }
+    };
 
     return (
         <div className="review-cv-page">
@@ -57,7 +85,11 @@ function ReviewCVPage() {
                     <Collapse in={open} dimension="width">
                         <div id="chat-sidebar">
                             <div className="chat-sidebar-container">
-                                <ChatSideBarComponent />
+                                <ChatSideBarComponent
+                                    activeConversationId={activeConversationId}
+                                    onSelectConversation={handleSelectConversation}
+                                    onNewChat={handleNewChat}
+                                />
                             </div>
                         </div>
                     </Collapse>
@@ -65,7 +97,10 @@ function ReviewCVPage() {
 
                 {/* Chat */}
                 <div className="chat-container">
-                    <ChatComponent />
+                    <ChatComponent
+                        activeConversationId={activeConversationId}
+                        onConversationCreated={handleConversationCreated}
+                    />
                 </div>
             </div>
         </div>

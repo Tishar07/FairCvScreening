@@ -1,45 +1,44 @@
-import axios from "axios";
-import {getCurrentUser} from "../Services/authServices"
+import api from "./axios";
 import { createConversation } from "../Services/conversationService";
+
 export const sendChatMessage = async ({
     message,
     file,
-    currentLogUserId,
     jobId,
-    job,
     sessionId,
+    onConversationCreated,
 }) => {
+    let resolvedSessionId = sessionId ?? null;
+    let createdConversation = null;
+
+    if (!resolvedSessionId) {
+        const titleSeed =
+            (message && message.trim()) ||
+            (file ? file.name : "New Conversation");
+        createdConversation = await createConversation(titleSeed);
+        resolvedSessionId = createdConversation.id;
+
+        if (onConversationCreated) {
+            onConversationCreated(createdConversation);
+        }
+    }
+
     const formData = new FormData();
-    currentUser = getCurrentUser();
-    currentLogUserId = currentUser.id;
+    formData.append("message", message || "");
 
-    newConvo = localStorage.getItem("newConvo");
-    sessionId = localStorage.getItem("session_id");
-
-    if (newConvo == true){
-        convosationResponse = createConversation(message);
-        sessionId = localStorage.setItem("session_id",convosationResponse.id);
-        newConvo = false;
-    }
-
-    formData.append("message", message);
-    if (currentLogUserId) {
-        formData.append("current_log_user_id", currentLogUserId);
-    }
-    if (jobId) {
+    if (jobId !== undefined && jobId !== null) {
         formData.append("job_id", jobId);
     }
-    if (sessionId) {
-        formData.append("session_id", sessionId);
+    if (resolvedSessionId !== undefined && resolvedSessionId !== null) {
+        formData.append("session_id", resolvedSessionId);
     }
     if (file) {
         formData.append("file", file);
     }
 
-    const response = await axios.post(
-        `${import.meta.env.VITE_SERVER_URL}/chat/send`,
-        formData
-    );
-
-    return response.data;
+    const response = await api.post("/chat/send", formData);
+    return {
+        ...response.data,
+        conversation: response.data?.conversation || createdConversation,
+    };
 };

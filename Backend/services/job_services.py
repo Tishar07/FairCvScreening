@@ -8,6 +8,116 @@ from sqlalchemy.exc import SQLAlchemyError
 from models.Skill import Skill
 from sqlalchemy import func
 from schemas.job_skill_schema import SkillJobSchema
+from datetime import datetime, timedelta, timezone
+
+def _calculate_monthly_change(current_count: int, previous_count: int) -> str:
+    if previous_count == 0:
+        pct = 100.0 if current_count > 0 else 0.0
+    else:
+        pct = ((current_count - previous_count) / previous_count) * 100.0
+    return f"{round(pct, 1)}%"
+
+
+def get_job_stats(created_by: int, db: Session):
+    try:
+        base_filter = (
+            Job.created_by == created_by,
+            Job.deleted == False
+        )
+
+        total_jobs = db.query(func.count(Job.id)).filter(*base_filter).scalar() or 0
+
+        active_jobs = (
+            db.query(func.count(Job.id))
+            .filter(*base_filter, func.upper(Job.status) == "ACTIVE")
+            .scalar()
+            or 0
+        )
+
+        closed_jobs = (
+            db.query(func.count(Job.id))
+            .filter(*base_filter, func.upper(Job.status) == "CLOSED")
+            .scalar()
+            or 0
+        )
+
+        now = datetime.now(timezone.utc)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
+
+        total_current_month = (
+            db.query(func.count(Job.id))
+            .filter(*base_filter, Job.created_at >= month_start)
+            .scalar()
+            or 0
+        )
+        total_prev_month = (
+            db.query(func.count(Job.id))
+            .filter(
+                *base_filter,
+                Job.created_at >= prev_month_start,
+                Job.created_at < month_start
+            )
+            .scalar()
+            or 0
+        )
+
+        active_current_month = (
+            db.query(func.count(Job.id))
+            .filter(
+                *base_filter,
+                func.upper(Job.status) == "ACTIVE",
+                Job.created_at >= month_start
+            )
+            .scalar()
+            or 0
+        )
+        active_prev_month = (
+            db.query(func.count(Job.id))
+            .filter(
+                *base_filter,
+                func.upper(Job.status) == "ACTIVE",
+                Job.created_at >= prev_month_start,
+                Job.created_at < month_start
+            )
+            .scalar()
+            or 0
+        )
+
+        closed_current_month = (
+            db.query(func.count(Job.id))
+            .filter(
+                *base_filter,
+                func.upper(Job.status) == "CLOSED",
+                Job.created_at >= month_start
+            )
+            .scalar()
+            or 0
+        )
+        closed_prev_month = (
+            db.query(func.count(Job.id))
+            .filter(
+                *base_filter,
+                func.upper(Job.status) == "CLOSED",
+                Job.created_at >= prev_month_start,
+                Job.created_at < month_start
+            )
+            .scalar()
+            or 0
+        )
+
+        return {
+            "totalJobs": total_jobs,
+            "activeJobs": active_jobs,
+            "closedJobs": closed_jobs,
+            "totalJobsChange": _calculate_monthly_change(total_current_month, total_prev_month),
+            "activeJobsChange": _calculate_monthly_change(active_current_month, active_prev_month),
+            "closedJobsChange": _calculate_monthly_change(closed_current_month, closed_prev_month),
+        }
+
+    except SQLAlchemyError:
+        raise
+
 
 def get_job_skills(created_by: int, db: Session):
     try:

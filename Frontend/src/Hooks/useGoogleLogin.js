@@ -7,8 +7,6 @@ export const useGoogleLogin = () =>{
 
         onSuccess:(data)=>{
             localStorage.setItem("access_token", data.access_token);
-            localStorage.setItem("newConvo",true);
-            localStorage.setItem("session_id",0);
         },
         onError:(error)=>{
             console.error("Google Login Failed", error.response?.data?.detail || error.message)

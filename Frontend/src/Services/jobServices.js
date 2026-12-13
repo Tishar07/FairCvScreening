@@ -77,6 +77,15 @@ export const getJobSkills = async ()=>{
     }
 }
 
+export const getJobStats = async () => {
+    try {
+        const response = await api.get("/jobs/get_job_stats");
+        return response.data;
+    } catch (error) {
+        throw new Error(error.response?.data?.detail || "Failed to get job stats");
+    }
+};
+
 export const deleteJob = async (jobId)=>{
     try{
         const response = await api.delete(`jobs/deleteJob/${jobId}`);

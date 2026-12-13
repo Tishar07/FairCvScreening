@@ -1,27 +1,9 @@
 import { Card, Row, Col } from "react-bootstrap";
-
-const jobData = [
-    {
-        title: "Total Jobs",
-        value: 120,
-        percentage: "30.5%",
-        color: "#0d6efd"
-    },
-    {
-        title: "Active Job Openings",
-        value: 12,
-        percentage: "30.5%",
-        color: "#00c853"
-    },
-    {
-        title: "Closed Jobs",
-        value: 23,
-        percentage: "30.5%",
-        color: "#ff0707ff"
-    }
-];
+import { useGetJobStats } from "../../Hooks/jobHooks/useJobs";
 
 function JobStats({ title, value, percentage, color }) {
+    const isNegative = String(percentage).startsWith("-");
+
     return (
         <Card
             className="h-100 themis-card"
@@ -59,7 +41,9 @@ function JobStats({ title, value, percentage, color }) {
                         marginBottom: 0
                     }}
                 >
-                    <span style={{ marginRight: "6px" }}>↗</span>
+                    <span style={{ marginRight: "6px" }}>
+                        {isNegative ? "↘" : "↗"}
+                    </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
                         vs last month
@@ -71,6 +55,37 @@ function JobStats({ title, value, percentage, color }) {
 }
 
 export default function JobStatsComponent() {
+    const { data: stats, isLoading, isError, error } = useGetJobStats();
+
+    if (isError) {
+        return (
+            <div className="alert alert-danger">
+                {error?.message || "Failed to load job overview stats"}
+            </div>
+        );
+    }
+
+    const jobData = [
+        {
+            title: "Total Jobs",
+            value: isLoading ? "..." : (stats?.totalJobs ?? 0),
+            percentage: isLoading ? "..." : (stats?.totalJobsChange ?? "0.0%"),
+            color: "#0d6efd"
+        },
+        {
+            title: "Active Job Openings",
+            value: isLoading ? "..." : (stats?.activeJobs ?? 0),
+            percentage: isLoading ? "..." : (stats?.activeJobsChange ?? "0.0%"),
+            color: "#00c853"
+        },
+        {
+            title: "Closed Jobs",
+            value: isLoading ? "..." : (stats?.closedJobs ?? 0),
+            percentage: isLoading ? "..." : (stats?.closedJobsChange ?? "0.0%"),
+            color: "#ff0707ff"
+        }
+    ];
+
     return (
         <Row className="g-4">
             {jobData.map((item) => (

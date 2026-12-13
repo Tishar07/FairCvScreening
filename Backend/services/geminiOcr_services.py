@@ -57,7 +57,7 @@ class GeminiOCRService:
             config = types.GenerateContentConfig(temperature=0.1)
 
         response = self.client.models.generate_content(
-            model="gemini-3.1-flash-lite",
+            model="gemini-2.5-flash-lite",
             contents=[image_part, prompt],
             config=config,
         )

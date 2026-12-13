@@ -1,185 +1,187 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button, Dropdown, Modal, Spinner } from "react-bootstrap";
-import { Pen, Trash } from "react-bootstrap-icons";
+import { Pen, ThreeDotsVertical, Trash } from "react-bootstrap-icons";
+import { toast } from "react-toastify";
 import { useTheme } from "../Hooks/useTheme";
+import { useConversations, useDeleteConversation } from "../Hooks/useChat";
 
-// Mock API function to simulate paginated chat history
-const fetchRecentChatsApi = async (page, limit = 8) => {
-  await new Promise((resolve) => setTimeout(resolve, 600)); // simulate network delay
-
-  const maxPages = 4;
-  if (page > maxPages) return { data: [], hasMore: false };
-
-  const sampleTitles = [
-    "React-Bootstrap Typography Guide",
-    "Tailwind vs Bootstrap Comparison",
-    "Node.js Stream Pipeline Setup",
-    "Redux Toolkit Query Mutation Hook",
-    "Infinite Scroll Observer Implementation",
-    "WebSocket Real-Time Notifications",
-    "Authentication Flow with JWT",
-    "Optimizing Database Queries",
-  ];
-
-  const data = Array.from({ length: limit }, (_, index) => {
-    const id = (page - 1) * limit + index + 1;
-    const title = sampleTitles[(id - 1) % sampleTitles.length];
-    return { id, title: `${title} #${id}` };
-  });
-
-  return { data, hasMore: page < maxPages };
-};
-
-function ChatSideBarComponent() {
+function ChatSideBarComponent({
+  activeConversationId = null,
+  onSelectConversation,
+  onNewChat,
+}) {
   const { theme, isDark } = useTheme();
-  // Infinite scroll & list states
-  const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(false);
-
-  // Deletion modal states
   const [itemToDelete, setItemToDelete] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
-  // Observer sentinel reference
+  const listContainerRef = useRef(null);
   const observerRef = useRef(null);
 
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    isError,
+  } = useConversations(15);
 
-  // Fetch paginated data
-  const loadMoreItems = useCallback(async () => {
-    if (loading || !hasMore) return;
-    setLoading(true);
+  const deleteConversationMutation = useDeleteConversation();
 
-    try {
-      const response = await fetchRecentChatsApi(page);
-      setItems((prev) => [...prev, ...response.data]);
-      setHasMore(response.hasMore);
-    } catch (err) {
-      console.error("Error fetching chats:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, hasMore, loading]);
+  const items = data?.pages.flatMap((page) => page.conversations || []) ?? [];
 
-  useEffect(() => {
-    loadMoreItems();
-  }, [page]);
-
-  // Setup IntersectionObserver for infinite scrolling
   useEffect(() => {
     const target = observerRef.current;
+    const root = listContainerRef.current;
     if (!target) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loading) {
-          setPage((prevPage) => prevPage + 1);
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
         }
       },
-      { threshold: 0.1, rootMargin: "60px" }
+      { root: root || null, threshold: 0.1, rootMargin: "60px" }
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, loading]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // Deletion handlers
-  const handleOpenDelete = (item) => {
+  const handleOpenDelete = (e, item) => {
+    e.stopPropagation();
     setItemToDelete(item);
     setShowModal(true);
   };
 
-  const handleConfirmDelete = () => {
-    if (itemToDelete) {
-      setItems((prev) => prev.filter((i) => i.id !== itemToDelete.id));
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+    const deletedId = itemToDelete.id;
+
+    try {
+      await deleteConversationMutation.mutateAsync(deletedId);
+      if (deletedId === activeConversationId) {
+        onNewChat?.();
+      }
+      toast.success("Conversation deleted");
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Failed to delete conversation");
+    } finally {
+      setShowModal(false);
+      setItemToDelete(null);
     }
-    setShowModal(false);
-    setItemToDelete(null);
   };
 
-  const handleNewChat= () =>{
-    window.location.reload();
-  }
+  const handleNewChat = () => {
+    onNewChat?.();
+  };
 
   return (
-    <>
-      <div className="container-fluid d-flex flex-column justify-content-center align-items-center">
-        <div className="container px-0">
-          <Button
-            variant={isDark ? "outline-light" : "outline-dark"}
-            className="w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2"
-            onClick={handleNewChat}
-          >
-            <Pen />
-            <span>New Chat</span>
-          </Button>
-        </div>
+    <div className="d-flex flex-column h-100 px-2 pb-2">
+      <div className="px-1 pt-1">
+        <Button
+          variant={isDark ? "outline-light" : "outline-dark"}
+          className="w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2"
+          onClick={handleNewChat}
+        >
+          <Pen />
+          <span>New Chat</span>
+        </Button>
       </div>
 
-      <div className="container-fluid d-flex flex-column justify-content-start align-items-start mt-4">
-        <p className="fs-5 fw-bold mb-3">Recent</p>
+      <div className="d-flex flex-column flex-grow-1 min-h-0 mt-4 px-1">
+        <p className="fs-5 fw-bold mb-3 px-1">Recent</p>
 
-        {/* Scrollable container for pill items */}
         <div
-          className="w-100 pe-1"
+          ref={listContainerRef}
+          className="w-100 pe-1 flex-grow-1"
           style={{
-            maxHeight: "450px",
             overflowY: "auto",
             scrollbarWidth: "thin",
           }}
         >
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="chat-sidebar-item d-flex align-items-center justify-content-between px-3 py-2 rounded-pill mb-2"
-            >
-              <span
-                className="fw-medium text-truncate me-2 small"
-                title={item.title}
-                style={{ cursor: "pointer" }}
-              >
-                {item.title}
-              </span>
-
-              <Dropdown align="end">
-                <Dropdown.Toggle
-                  as="button"
-                  className="btn btn-link text-body p-0 border-0 shadow-none d-flex align-items-center"
-                  style={{ textDecoration: "none" }}
-                  title="Chat options"
-                >
-                </Dropdown.Toggle>
-
-                <Dropdown.Menu
-                  className={`dropdown-menu-${theme} chat-sidebar-dropdown border-0 shadow-lg py-1 px-1 rounded-3`}
-                >
-                  <Dropdown.Item
-                    onClick={() => handleOpenDelete(item)}
-                    className="d-flex align-items-center gap-2 text-danger py-1 px-2 rounded-2"
-                  >
-                    <Trash size={14} />
-                    <span className="small">Delete</span>
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown>
+          {isLoading && (
+            <div className="d-flex justify-content-center align-items-center gap-2 text-secondary py-3">
+              <Spinner animation="border" size="sm" variant={isDark ? "light" : "dark"} />
+              <span className="small">Loading chats...</span>
             </div>
-          ))}
+          )}
 
+          {isError && !isLoading && (
+            <p className="text-secondary small fst-italic px-1">
+              Unable to load recent chats
+            </p>
+          )}
+
+          {items.map((item) => {
+            const isActive = item.id === activeConversationId;
+            return (
+              <div
+                key={item.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectConversation?.(item.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectConversation?.(item.id);
+                  }
+                }}
+                className={`chat-sidebar-item d-flex align-items-center justify-content-between px-3 py-2 rounded-pill mb-2 ${
+                  isActive ? "active" : ""
+                }`}
+              >
+                <span
+                  className="fw-medium text-truncate me-2 small flex-grow-1"
+                  title={item.title}
+                >
+                  {item.title}
+                </span>
+
+                <Dropdown
+                  align="end"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Dropdown.Toggle
+                    as="button"
+                    type="button"
+                    className="chat-sidebar-options-btn btn btn-link text-body p-1 border-0 shadow-none d-flex align-items-center"
+                    style={{ textDecoration: "none" }}
+                    title="Chat options"
+                    aria-label={`Options for ${item.title}`}
+                  >
+                    <ThreeDotsVertical size={14} />
+                  </Dropdown.Toggle>
+
+                  <Dropdown.Menu
+                    className={`dropdown-menu-${theme} chat-sidebar-dropdown border-0 shadow-lg py-1 px-1 rounded-3`}
+                  >
+                    <Dropdown.Item
+                      onClick={(e) => handleOpenDelete(e, item)}
+                      className="d-flex align-items-center gap-2 text-danger py-1 px-2 rounded-2"
+                    >
+                      <Trash size={14} />
+                      <span className="small">Delete</span>
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown>
+              </div>
+            );
+          })}
 
           <div ref={observerRef} className="py-2 text-center w-100">
-            {loading && (
+            {isFetchingNextPage && (
               <div className="d-flex justify-content-center align-items-center gap-2 text-secondary py-2">
                 <Spinner animation="border" size="sm" variant={isDark ? "light" : "dark"} />
                 <span className="small">Loading more...</span>
               </div>
             )}
-            {!hasMore && items.length > 0 && (
+            {!hasNextPage && items.length > 0 && (
               <p className="text-secondary small fst-italic my-2">
                 No more chats
               </p>
             )}
-            {!loading && items.length === 0 && (
+            {!isLoading && !isError && items.length === 0 && (
               <p className="text-secondary small fst-italic">No recent chats</p>
             )}
           </div>
@@ -206,6 +208,7 @@ function ChatSideBarComponent() {
             variant="outline-secondary"
             size="sm"
             onClick={() => setShowModal(false)}
+            disabled={deleteConversationMutation.isPending}
             className="rounded-pill px-3"
           >
             Cancel
@@ -214,13 +217,14 @@ function ChatSideBarComponent() {
             variant="danger"
             size="sm"
             onClick={handleConfirmDelete}
+            disabled={deleteConversationMutation.isPending}
             className="rounded-pill px-3"
           >
-            Delete
+            {deleteConversationMutation.isPending ? "Deleting..." : "Delete"}
           </Button>
         </Modal.Footer>
       </Modal>
-    </>
+    </div>
   );
 }
 

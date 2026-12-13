@@ -122,6 +122,7 @@ def updateApplicant(
             phone=applicant.phone,
             parsed_text=applicant.parsed_text,
             created_by=current_user.id,
+            status=applicant.status,
             db=db
         )
 

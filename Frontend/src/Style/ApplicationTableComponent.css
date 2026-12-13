@@ -1,0 +1,230 @@
+/* Main container */
+.application-container {
+    width: 100%;
+    color: var(--text-strong);
+}
+
+/* Header */
+.application-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+.application-table-header h5 {
+    color: var(--text-strong);
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.application-table-header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* Search bar */
+.application-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 9px;
+    padding: 0 13px;
+    width: 300px;
+    height: 42px;
+    transition: border-color 0.2s ease;
+}
+
+.application-search:focus-within {
+    border-color: #3978c5;
+}
+
+.application-search i {
+    color: var(--text-muted);
+}
+
+.application-search input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-strong);
+    width: 100%;
+    font-size: 0.9rem;
+}
+
+.application-search input::placeholder {
+    color: var(--text-muted);
+}
+
+.application-search .clear-search {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+/* Table wrapper */
+.application-table-wrapper {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    padding: 15px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+/* DataTable */
+.application-data-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    color: var(--text-primary) !important;
+    margin-top: 0 !important;
+}
+
+/* Table header */
+.application-data-table thead th {
+    background: var(--bg-table-head) !important;
+    color: var(--text-strong) !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem;
+    padding: 15px 12px !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    white-space: nowrap;
+}
+
+/* Table body */
+.application-data-table tbody td {
+    background: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+    padding: 14px 12px !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    font-size: 0.88rem;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.application-data-table tbody tr:hover td {
+    background: var(--bg-surface-hover) !important;
+}
+
+/* Remove last row border */
+.application-data-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Sorting icons */
+.application-table-wrapper table.dataTable thead > tr > th span.dt-column-order {
+    color: var(--text-muted);
+}
+
+/* Score & status pills */
+.application-score-pill {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.application-status-pill {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.application-status-pill--shortlisted {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+}
+
+.application-status-pill--rejected {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-text);
+}
+
+.application-status-pill--pending {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+}
+
+.application-status-pill--default {
+    background: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+}
+
+/* Action buttons */
+.application-table-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.application-table-actions button {
+    white-space: nowrap;
+}
+
+/* Pagination and information */
+.application-table-wrapper .dt-container .dt-layout-row:last-child {
+    margin-top: 18px;
+}
+
+.application-table-wrapper .dt-info {
+    color: var(--text-muted) !important;
+    font-size: 0.85rem;
+}
+
+.application-table-wrapper .dt-paging button {
+    background: var(--bg-table-head) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-default) !important;
+    border-radius: 6px !important;
+    margin: 0 3px !important;
+    padding: 6px 11px !important;
+}
+
+.application-table-wrapper .dt-paging button.current {
+    background: #3978c5 !important;
+    color: #fff !important;
+    border-color: #3978c5 !important;
+}
+
+.application-table-wrapper .dt-paging button:hover:not(.current) {
+    background: var(--bg-surface-hover) !important;
+    color: var(--text-strong) !important;
+}
+
+/* Remove default DataTables search and length controls */
+.application-table-wrapper .dt-search,
+.application-table-wrapper .dt-length {
+    display: none !important;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    .application-table-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .application-search {
+        width: 100%;
+    }
+
+    .application-table-wrapper {
+        padding: 10px;
+    }
+
+    .application-table-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

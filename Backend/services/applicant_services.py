@@ -6,7 +6,7 @@ from models.Application import Application
 from models.Cv import Cv
 from models.Job import Job
 from models.User import User
-from typing import Any
+from typing import Any, Optional
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -62,6 +62,9 @@ def create_applicant(
         
         db.add(newApplication)
         db.commit()
+        db.refresh(newApplication)
+
+        return newApplication
 
     except SQLAlchemyError:
         db.rollback()
@@ -76,6 +79,7 @@ def update_applicant(
     phone: str,
     parsed_text: dict[str, Any],
     created_by: int,
+    status: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     try:
@@ -90,7 +94,21 @@ def update_applicant(
         )
 
         if applicant is None:
-            return {"message": "Applicant not found"}
+            return None
+
+        application = (
+            db.query(Application)
+            .filter(
+                Application.id == applicationId,
+                Application.applicant_id == applicantId,
+                Application.created_by == created_by,
+                Application.deleted == False
+            )
+            .first()
+        )
+
+        if application is None:
+            return None
 
         # Update applicant
         applicant.firstName = firstName
@@ -98,30 +116,34 @@ def update_applicant(
         applicant.email = email
         applicant.phone = phone
 
+        # Update application status if provided
+        if status is not None and status.strip():
+            application.status = status.strip()
+
         # Update CV
         if parsed_text:
             cv = (
                 db.query(Cv)
-                .join(Application, Application.cv_id == Cv.id)
                 .filter(
-                    Application.id == applicationId,
-                    Application.applicant_id == applicantId,
+                    Cv.id == application.cv_id,
                     Cv.created_by == created_by,
-                    Cv.deleted ==False,
-                    Application.deleted ==False
+                    Cv.deleted == False
                 )
                 .first()
             )
             if cv is not None:
                 cv.parsed_text = parsed_text
-                db.refresh()
+                db.flush()
+                db.refresh(cv)
 
         db.commit()
         db.refresh(applicant)
+        db.refresh(application)
         
         return {
             "message": "Applicant updated successfully",
-            "applicant": applicant
+            "applicant": applicant,
+            "application": application
         }
 
     except SQLAlchemyError:
@@ -133,31 +155,45 @@ def update_applicant(
 def get_applicantDetails(applicationId:int , db:Session =Depends(get_db)):
     try:
 
-        applicationDetails = db.query(Application).filter(Application.id == applicationId).first()
+        applicationDetails = (
+            db.query(Application)
+            .filter(
+                Application.id == applicationId,
+                Application.deleted == False
+            )
+            .first()
+        )
 
         if applicationDetails is None:
-            return {"message": "Applicant does not exist !"}
+            return None
         
         cvDetails = (
             db.query(Cv)
-            .join(Application, Application.applicant_id == Cv.applicant_id)
             .filter(
-                Application.id == applicationId,
-                Application.job_id == applicationDetails.job_id,
-                Application.deleted == False
+                Cv.id == applicationDetails.cv_id,
+                Cv.deleted == False
             )
             .first()
         )
         applicantDetails = (
             db.query(Applicant)
-            .filter(Applicant.id == applicationDetails.applicant_id, Applicant.deleted==False)
+            .filter(Applicant.id == applicationDetails.applicant_id, Applicant.deleted == False)
+            .first()
+        )
+        jobDetails = (
+            db.query(Job)
+            .filter(Job.id == applicationDetails.job_id, Job.deleted == False)
             .first()
         )
 
         return{
             "applicationDetails": applicationDetails,
             "CvDetails": cvDetails,
-            "applicantDetails": applicantDetails
+            "applicantDetails": applicantDetails,
+            "jobDetails": {
+                "id": jobDetails.id,
+                "title": jobDetails.title
+            } if jobDetails else None
         }
     
     except SQLAlchemyError:
@@ -166,22 +202,60 @@ def get_applicantDetails(applicationId:int , db:Session =Depends(get_db)):
 
 def list_applications(skip:int=0,limit:int=10,db:Session=Depends(get_db)):
     try:
-        listApplications = (
-            db.query(Application)
-            .filter(Applicant.deleted==False)
-            .order_by(Application.created_at)
+        rows = (
+            db.query(Application, Applicant, Job.title)
+            .join(Applicant, Application.applicant_id == Applicant.id)
+            .join(Job, Application.job_id == Job.id)
+            .filter(
+                Application.deleted == False,
+                Applicant.deleted == False,
+                Job.deleted == False
+            )
+            .order_by(Application.created_at.desc())
             .offset(skip)
             .limit(limit + 1)
             .all()
         )
 
-        has_more = len(listApplications) > limit
-        listApplications = listApplications[:limit]
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+
+        items = [
+            {
+                "id": application.id,
+                "applicant_id": application.applicant_id,
+                "job_id": application.job_id,
+                "cv_id": application.cv_id,
+                "score": application.score,
+                "status": application.status,
+                "created_by": application.created_by,
+                "created_at": application.created_at,
+                "firstName": applicant.firstName,
+                "lastName": applicant.lastName,
+                "email": applicant.email,
+                "phone": applicant.phone,
+                "jobTitle": job_title,
+            }
+            for application, applicant, job_title in rows
+        ]
+
+        total = (
+            db.query(Application)
+            .join(Applicant, Application.applicant_id == Applicant.id)
+            .join(Job, Application.job_id == Job.id)
+            .filter(
+                Application.deleted == False,
+                Applicant.deleted == False,
+                Job.deleted == False
+            )
+            .count()
+        )
 
         return {
-            "items" : listApplications,
+            "items" : items,
             "has_more" : has_more,
-            "next_skip" : skip + len(listApplications)
+            "next_skip" : skip + len(items),
+            "total": total
         }
     
     except SQLAlchemyError:
@@ -194,8 +268,12 @@ def delete_applicant(applicantId:int ,created_by:int , db:Session = Depends(get_
         cvFound = True
 
         isDeletedApplicant = (
-            db.query(Applicant,User)
-            .filter(Applicant.id == applicantId , Applicant.deleted == False, created_by== created_by)
+            db.query(Applicant)
+            .filter(
+                Applicant.id == applicantId,
+                Applicant.deleted == False,
+                Applicant.created_by == created_by
+            )
             .first()
         )
         
@@ -204,29 +282,39 @@ def delete_applicant(applicantId:int ,created_by:int , db:Session = Depends(get_
         
         isDeletedApplications = (
             db.query(Application)
-            .join(Applicant,Applicant.id == Application.applicant_id)
-            .filter(Applicant.id == applicantId, created_by == created_by)
+            .filter(
+                Application.applicant_id == applicantId,
+                Application.created_by == created_by,
+                Application.deleted == False
+            )
+            .all()
         )
 
         isDeletedCv = (
             db.query(Cv)
-            .join(Applicant , Applicant.id == Cv.applicant_id)
-            .filter(Cv.applicant_id == applicantId , created_by == created_by)
+            .filter(
+                Cv.applicant_id == applicantId,
+                Cv.created_by == created_by,
+                Cv.deleted == False
+            )
+            .all()
         )
 
         isDeletedApplicant.deleted = True
 
-        if isDeletedApplications is None:
-            applicationsFound =False
+        if not isDeletedApplications:
+            applicationsFound = False
         else:
             for applications in isDeletedApplications:
-                applications.deleted = False
+                applications.deleted = True
 
-        if isDeletedCv is None  : 
+        if not isDeletedCv:
             cvFound = False
         else:
             for cv in isDeletedCv:
-                cv.deleted = False
+                cv.deleted = True
+
+        db.commit()
         
         if not applicationsFound and not cvFound:
             return{
@@ -237,11 +325,10 @@ def delete_applicant(applicantId:int ,created_by:int , db:Session = Depends(get_
                 "message":"No cv of applicant was found to delete but applicant and applications has been deleted"
             }
         
-        if not applicationsFound and  cvFound:
+        if not applicationsFound and cvFound:
             return{
-                "message":"No applicant was found to delete but applicant and Cv has been deleted"
+                "message":"No applications of applicant were found to delete but applicant and Cv has been deleted"
             }
-        db.commit()
         return {"message":"All applicant data has been deleted"}
                     
     except SQLAlchemyError:

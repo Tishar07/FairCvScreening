@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status,Query
 from sqlalchemy.orm import Session
 from core.database import get_db
-from services.job_services import get_jobs,create_job,get_jobDetails,update_job,delete_job,get_job_all,get_job_skills
+from services.job_services import get_jobs,create_job,get_jobDetails,update_job,delete_job,get_job_all,get_job_skills,get_job_stats
 from services.user_service import get_current_user
 from models.User import User
 from schemas.job_schema import CreateJobRequest
@@ -97,6 +97,24 @@ def createJob(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed service to create job"
         )
+
+@router.get("/get_job_stats")
+def get_jobStats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    try:
+        stats = get_job_stats(
+            created_by=current_user.id,
+            db=db
+        )
+        return stats
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve job stats"
+        )
+
 
 @router.get("/{job_id}")
 def getJobDetails(

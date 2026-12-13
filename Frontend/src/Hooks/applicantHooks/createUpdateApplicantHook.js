@@ -1,0 +1,31 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createApplicant, updateApplicant } from "../../Services/applicantServices";
+
+export const useCreateApplicant = () => {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: createApplicant,
+        onSuccess: () => {
+            client.invalidateQueries({
+                queryKey: ["applications"]
+            });
+        }
+    });
+};
+
+export const useUpdateApplicant = () => {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: updateApplicant,
+        onSuccess: (_data, variables) => {
+            client.invalidateQueries({
+                queryKey: ["applications"]
+            });
+            client.invalidateQueries({
+                queryKey: ["applicantDetail", variables.applicationId]
+            });
+        }
+    });
+};

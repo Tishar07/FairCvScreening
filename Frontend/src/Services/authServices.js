@@ -10,6 +10,7 @@ export const googleLogin = async (googleToken)=>{
 export const getCurrentUser = async ()=>{
     try{
        const res = await api.get("/users/me"); 
+       return res.data;
     }
     catch(error){
         console.warn("Cannot fetch current User ", error?.message || error);

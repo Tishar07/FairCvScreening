@@ -60,24 +60,24 @@ function NavbarComponent({ sticky = "top", fixed }) {
                 Job Openings
               </NavDropdown.Item>
 
-              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+              <NavDropdown.Item as={NavLink} to="/ManageApplications" end>
                 <i className="bi bi-people me-2"></i>
-                Applicants
+                Applications
               </NavDropdown.Item>
 
-              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+              <NavDropdown.Item as={NavLink} to="/ManageSkills" end>
                 <i className="bi bi-award me-2"></i>
                 Skills
               </NavDropdown.Item>
 
-              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+              <NavDropdown.Item as={NavLink} to="/ManageDepartments" end>
                 <i className="bi bi-building me-2"></i>
                 Departments
               </NavDropdown.Item>
 
               <NavDropdown.Divider />
 
-              <NavDropdown.Item as={NavLink} to="/ManageJob" end>
+              <NavDropdown.Item as={NavLink} to="/" end>
                 <i className="bi bi-clock-history me-2"></i>
                 View History
               </NavDropdown.Item>

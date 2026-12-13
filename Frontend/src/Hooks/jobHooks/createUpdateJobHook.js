@@ -9,7 +9,10 @@ export const useCreateJob= () =>{
         onSuccess:()=>{
             client.invalidateQueries({
                 queryKey: ['jobs']
-            });  
+            });
+            client.invalidateQueries({
+                queryKey: ['jobStats']
+            });
         }
     })
 }
@@ -23,6 +26,9 @@ export const useUpdateJob = () => {
         onSuccess: (data, variables) => {
             client.invalidateQueries({
                 queryKey: ["jobs"]
+            });
+            client.invalidateQueries({
+                queryKey: ["jobStats"]
             });
             client.invalidateQueries({
                 queryKey: ["jobDetail", variables.jobId]
