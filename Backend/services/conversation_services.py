@@ -175,6 +175,85 @@ def save_chat_turn(
     return user_row, ai_row
 
 
+def _within_turn_window(earlier: Any, later: Any, max_seconds: int = 180) -> bool:
+    if earlier is None or later is None:
+        return True
+    if (earlier.tzinfo is None) != (later.tzinfo is None):
+        return True
+    delta = (later - earlier).total_seconds()
+    return -5 <= delta <= max_seconds
+
+
+def _ai_rows_match(n8n_ai: Message, backend_ai: Message) -> bool:
+    n8n_text = (n8n_ai.content or "").strip()
+    backend_text = (backend_ai.content or "").strip()
+    if n8n_text == backend_text:
+        return True
+    if isinstance(backend_ai.data, dict):
+        if n8n_ai.id is not None and backend_ai.data.get("id") == n8n_ai.id:
+            return True
+        data_content = backend_ai.data.get("content")
+        if isinstance(data_content, str) and data_content.strip() == n8n_text:
+            return True
+    return False
+
+
+def _deduplicate_n8n_messages(rows: list[Message]) -> list[Message]:
+    """Drop redundant n8n-written ('User'/'AI') rows when a matching backend ('user'/'ai') turn exists."""
+    skip_indices: set[int] = set()
+
+    for idx, row in enumerate(rows):
+        if row.role != "user":
+            continue
+
+        user_text = (row.content or "").strip()
+        matched_user_idx: int | None = None
+
+        for prev_idx in range(idx - 1, -1, -1):
+            if prev_idx in skip_indices:
+                continue
+            prev_row = rows[prev_idx]
+            if (
+                prev_row.created_at is not None
+                and row.created_at is not None
+                and (prev_row.created_at.tzinfo is None) == (row.created_at.tzinfo is None)
+                and (row.created_at - prev_row.created_at).total_seconds() > 180
+            ):
+                break
+            if (
+                prev_row.role == "User"
+                and not prev_row.data
+                and not prev_row.file_name
+                and _within_turn_window(prev_row.created_at, row.created_at)
+                and (prev_row.content or "").strip() == user_text
+            ):
+                matched_user_idx = prev_idx
+                break
+
+        if matched_user_idx is None:
+            continue
+
+        skip_indices.add(matched_user_idx)
+
+        if idx + 1 < len(rows) and rows[idx + 1].role == "ai":
+            backend_ai = rows[idx + 1]
+            for prev_idx in range(idx - 1, matched_user_idx, -1):
+                if prev_idx in skip_indices:
+                    continue
+                prev_row = rows[prev_idx]
+                if (
+                    prev_row.role == "AI"
+                    and not prev_row.data
+                    and not prev_row.file_name
+                    and _within_turn_window(prev_row.created_at, backend_ai.created_at)
+                    and _ai_rows_match(prev_row, backend_ai)
+                ):
+                    skip_indices.add(prev_idx)
+                    break
+
+    return [row for idx, row in enumerate(rows) if idx not in skip_indices]
+
+
 def get_conversation_messages(
     db: Session,
     conversation_id: int,
@@ -193,6 +272,7 @@ def get_conversation_messages(
         .order_by(Message.created_at.asc(), Message.id.asc())
         .all()
     )
+    rows = _deduplicate_n8n_messages(rows)
 
     messages: list[ChatHistoryMessageSchema] = []
     for row in rows:
