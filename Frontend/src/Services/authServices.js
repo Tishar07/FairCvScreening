@@ -1,20 +1,73 @@
-import api from "../API/axios"
+import api from "../API/axios";
 
-export const googleLogin = async (googleToken)=>{
-    const res = await api.post("/auth/google",{
-        token:googleToken
-    });
-    return res.data
+const TOKEN_STORAGE_KEY = "access_token";
+
+export const getStoredToken = () => {
+    try {
+        return localStorage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+        return null;
+    }
 };
 
-export const getCurrentUser = async ()=>{
-    try{
-       const res = await api.get("/users/me"); 
-       return res.data;
+export const setStoredToken = (token) => {
+    try {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } catch {
+        // Ignore storage errors when site data is restricted.
     }
-    catch(error){
-        console.warn("Cannot fetch current User ", error?.message || error);
+};
+
+export const clearStoredToken = () => {
+    try {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch {
+        // Ignore storage errors when site data is restricted.
+    }
+};
+
+export const getSafeRedirectPath = (from) => {
+    if (!from || typeof from.pathname !== "string") {
+        return "/";
+    }
+    const path = `${from.pathname}${from.search || ""}${from.hash || ""}`;
+    if (
+        !path.startsWith("/") ||
+        path.startsWith("//") ||
+        path === "/Auth" ||
+        path === "/Unauthorised" ||
+        path === "/Unauthorized"
+    ) {
+        return "/";
+    }
+    return path;
+};
+
+export const googleLogin = async (googleToken) => {
+    const res = await api.post("/auth/google", {
+        token: googleToken,
+    });
+    return res.data;
+};
+
+export const getCurrentUser = async () => {
+    const token = getStoredToken();
+    if (!token) {
         return null;
     }
 
-}
+    try {
+        const res = await api.get("/users/me");
+        if (res.data && res.data.id) {
+            return res.data;
+        }
+        clearStoredToken();
+        return null;
+    } catch (error) {
+        if (error?.response?.status === 401 || error?.response?.status === 403) {
+            clearStoredToken();
+        }
+        console.warn("Cannot fetch current User ", error?.message || error);
+        return null;
+    }
+};

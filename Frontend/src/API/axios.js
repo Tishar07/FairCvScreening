@@ -1,17 +1,24 @@
-import axios from "axios"
+import axios from "axios";
+
+const TOKEN_STORAGE_KEY = "access_token";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL,
-    headers:{
-        "Content-Type":"application/json"
-    }
+    headers: {
+        "Content-Type": "application/json",
+    },
 });
 
-api.interceptors.request.use((config)=>{
-    const token = localStorage.getItem("access_token")
+api.interceptors.request.use((config) => {
+    let token = null;
+    try {
+        token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+        token = null;
+    }
 
-    if (token){
-        config.headers.Authorization=`Bearer ${token}`
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
     }
     if (config.data instanceof FormData) {
         if (typeof config.headers.delete === "function") {
@@ -20,7 +27,29 @@ api.interceptors.request.use((config)=>{
             delete config.headers["Content-Type"];
         }
     }
-    return config
-})
+    return config;
+});
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error?.response?.status;
+        const requestUrl = error?.config?.url || "";
+        const isAuthEndpoint = requestUrl.includes("/auth/");
+
+        if (status === 401 && !isAuthEndpoint) {
+            try {
+                localStorage.removeItem(TOKEN_STORAGE_KEY);
+            } catch {
+                // Ignore storage errors when site data is restricted.
+            }
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new Event("auth:unauthorized"));
+            }
+        }
+
+        return Promise.reject(error);
+    }
+);
 
 export default api;

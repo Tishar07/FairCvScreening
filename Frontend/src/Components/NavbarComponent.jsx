@@ -5,13 +5,21 @@ import {
   NavDropdown,
 } from "react-bootstrap";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import "../Style/navbar.css";
 import ThemisLogo from "../Assets/ThemisLogo.png";
 import { useTheme } from "../Hooks/useTheme";
+import { useAuth } from "../Hooks/useAuth";
 
 function NavbarComponent({ sticky = "top", fixed }) {
   const { theme, isDark, toggleTheme } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = () => {
+    logout();
+    navigate("/Auth", { replace: true });
+  };
 
   return (
     <Navbar
@@ -96,11 +104,42 @@ function NavbarComponent({ sticky = "top", fixed }) {
               <i className={`bi ${isDark ? "bi-sun-fill" : "bi-moon-stars-fill"}`} aria-hidden="true"></i>
             </button>
 
-            <div className="profile-avatar">
-              <Nav.Link as={NavLink} to="/Auth" end aria-label="Account sign in">
-                <i className="bi bi-person-fill"></i>
-              </Nav.Link>
-            </div>
+            {isAuthenticated ? (
+              <NavDropdown
+                align="end"
+                id="account-dropdown"
+                menuVariant={theme}
+                className="account-dropdown"
+                title={
+                  <span
+                    className="profile-avatar d-inline-flex align-items-center justify-content-center"
+                    aria-label="Account menu"
+                  >
+                    <i className="bi bi-person-fill" aria-hidden="true"></i>
+                  </span>
+                }
+              >
+                <NavDropdown.Header>
+                  <div className="fw-semibold text-body">
+                    {user?.username || "Signed-in user"}
+                  </div>
+                  {user?.email && (
+                    <div className="small text-body-secondary">{user.email}</div>
+                  )}
+                </NavDropdown.Header>
+                <NavDropdown.Divider />
+                <NavDropdown.Item as="button" type="button" onClick={handleSignOut}>
+                  <i className="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                  Sign Out
+                </NavDropdown.Item>
+              </NavDropdown>
+            ) : (
+              <div className="profile-avatar">
+                <Nav.Link as={NavLink} to="/Auth" end aria-label="Account sign in">
+                  <i className="bi bi-person-fill" aria-hidden="true"></i>
+                </Nav.Link>
+              </div>
+            )}
           </div>
         </Navbar.Collapse>
       </Container>

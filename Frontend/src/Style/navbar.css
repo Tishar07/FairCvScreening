@@ -117,6 +117,19 @@
   transform: scale(1.08);
 }
 
+.account-dropdown > .nav-link {
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary) !important;
+}
+
+.account-dropdown > .nav-link:hover,
+.account-dropdown > .nav-link:focus {
+  color: var(--text-strong) !important;
+}
+
 body {
   padding-top: 85px;
 }

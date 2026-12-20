@@ -2,21 +2,23 @@ import { GoogleLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "../Hooks/useGoogleLogin";
 
 export default function GoogleLoginButton({ onLoginSuccess }) {
-  const googleMutation = useGoogleLogin();
+  const googleMutation = useGoogleLogin({
+    onSuccess: (data) => {
+      if (onLoginSuccess) {
+        onLoginSuccess(data);
+      }
+    },
+  });
 
   const handleSuccess = (credentialResponse) => {
     googleMutation.mutate(credentialResponse.credential);
-
-    if (onLoginSuccess) {
-      onLoginSuccess();
-    }
   };
 
   return (
     <>
       <GoogleLogin
         onSuccess={handleSuccess}
-        onError={() => console.log("Login Failed")}
+        onError={() => console.error("Login Failed")}
       />
 
       {googleMutation.isPending && <p>Signing in...</p>}

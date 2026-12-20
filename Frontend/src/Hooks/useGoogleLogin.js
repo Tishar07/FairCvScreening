@@ -1,15 +1,26 @@
-import {useMutation} from "@tanstack/react-query"
-import { googleLogin } from "../Services/authServices"
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { googleLogin } from "../Services/authServices";
+import { useAuth } from "./useAuth";
 
-export const useGoogleLogin = () =>{
+export const useGoogleLogin = (options = {}) => {
+    const { loginWithSession } = useAuth();
+
     return useMutation({
-        mutationFn:googleLogin,
-
-        onSuccess:(data)=>{
-            localStorage.setItem("access_token", data.access_token);
+        mutationFn: googleLogin,
+        onSuccess: (data, variables, context) => {
+            loginWithSession(data);
+            toast.success("Signed in successfully");
+            options.onSuccess?.(data, variables, context);
         },
-        onError:(error)=>{
-            console.error("Google Login Failed", error.response?.data?.detail || error.message)
-        }
-    })
-}
+        onError: (error, variables, context) => {
+            const message =
+                error?.response?.data?.detail ||
+                error?.message ||
+                "Google sign-in failed";
+            console.error("Google Login Failed", message);
+            toast.error(message);
+            options.onError?.(error, variables, context);
+        },
+    });
+};
