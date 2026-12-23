@@ -79,6 +79,31 @@ def extract_n8n_output(data: Any) -> str:
     return str(data)
 
 
+def format_batch_chat_output(results: list[dict[str, Any]]) -> str:
+    if not results:
+        return ""
+    if len(results) == 1:
+        single = results[0]
+        if single.get("status") == "error":
+            return f"Failed to scan `{single['file_name']}`: {single.get('error', 'Unknown error')}"
+        return single.get("output") or ""
+
+    sections: list[str] = []
+    for idx, item in enumerate(results, start=1):
+        file_name = item.get("file_name") or f"Document {idx}"
+        if item.get("status") == "error":
+            sections.append(
+                f"> **Document {idx} of {len(results)}:** `{file_name}`\n\n"
+                f"Failed to scan `{file_name}`: {item.get('error', 'Unknown error')}"
+            )
+        else:
+            output_text = (item.get("output") or "").strip()
+            sections.append(
+                f"> **Document {idx} of {len(results)}:** `{file_name}`\n\n{output_text}"
+            )
+    return "\n\n---\n\n".join(sections)
+
+
 async def send_chat_to_n8n(
     message: str,
     job_id: int | None = None,

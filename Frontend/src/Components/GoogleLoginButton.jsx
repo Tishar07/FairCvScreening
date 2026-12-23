@@ -2,9 +2,7 @@ import { Button } from "react-bootstrap";
 import { useGoogleLogin as useGoogleOAuthLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "../Hooks/useGoogleLogin";
 import { useTheme } from "../Hooks/useTheme";
-
-const GOOGLE_DRIVE_SCOPES =
-  "openid email profile https://www.googleapis.com/auth/drive.file";
+import { GOOGLE_DRIVE_SCOPES } from "../Services/authServices";
 
 export default function GoogleLoginButton({
   onLoginSuccess,

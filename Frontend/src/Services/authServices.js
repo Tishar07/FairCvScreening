@@ -2,6 +2,9 @@ import api from "../API/axios";
 
 const TOKEN_STORAGE_KEY = "access_token";
 
+export const GOOGLE_DRIVE_SCOPES =
+    "openid email profile https://www.googleapis.com/auth/drive.file";
+
 export const getStoredToken = () => {
     try {
         return localStorage.getItem(TOKEN_STORAGE_KEY);

@@ -36,8 +36,13 @@ api.interceptors.response.use(
         const status = error?.response?.status;
         const requestUrl = error?.config?.url || "";
         const isAuthEndpoint = requestUrl.includes("/auth/");
+        const driveAuthHeader = error?.response?.headers?.["x-drive-auth-error"];
+        const errorDetail = String(error?.response?.data?.detail || "").toLowerCase();
+        const isDriveAuthError =
+            requestUrl.includes("/drive/") &&
+            (driveAuthHeader === "true" || errorDetail.includes("google"));
 
-        if (status === 401 && !isAuthEndpoint) {
+        if (status === 401 && !isAuthEndpoint && !isDriveAuthError) {
             try {
                 localStorage.removeItem(TOKEN_STORAGE_KEY);
             } catch {

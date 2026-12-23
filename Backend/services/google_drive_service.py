@@ -192,6 +192,7 @@ def upload_pdf_to_drive(
     file_path: str,
     folder_id: str,
     drive_filename: str | None = None,
+    client: httpx.Client | None = None,
 ) -> dict[str, Any]:
     resolved_path = resolve_local_pdf_path(file_path)
     pdf_bytes = resolved_path.read_bytes()
@@ -212,13 +213,16 @@ def upload_pdf_to_drive(
         "Content-Type": f"multipart/related; boundary={boundary}",
     }
 
-    with httpx.Client(timeout=60) as client:
-        resp = client.post(
-            DRIVE_UPLOAD_URL,
-            headers=headers,
-            params={"uploadType": "multipart", "fields": "id, name, webViewLink, parents"},
-            content=body,
-        )
+    request_kwargs = {
+        "headers": headers,
+        "params": {"uploadType": "multipart", "fields": "id, name, webViewLink, parents"},
+        "content": body,
+    }
+    if client is not None:
+        resp = client.post(DRIVE_UPLOAD_URL, **request_kwargs)
+    else:
+        with httpx.Client(timeout=60) as temp_client:
+            resp = temp_client.post(DRIVE_UPLOAD_URL, **request_kwargs)
 
     _raise_for_drive_response(resp, "file upload")
     return resp.json()
@@ -269,43 +273,54 @@ def upload_pending_chat_cvs(
     uploaded: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
 
-    for row in pending_rows:
-        try:
-            drive_file = upload_pdf_to_drive(
-                access_token=token,
-                file_path=row.filePath,
-                folder_id=folders["user_folder_id"],
-            )
-            row.drive_file_id = drive_file["id"]
-            db.commit()
-            db.refresh(row)
-            uploaded.append(
-                {
-                    "chat_cv_id": row.id,
-                    "filePath": row.filePath,
-                    "drive_file_id": drive_file["id"],
-                    "name": drive_file.get("name"),
-                    "webViewLink": drive_file.get("webViewLink"),
-                }
-            )
-        except FileNotFoundError as exc:
-            failed.append(
-                {
-                    "chat_cv_id": row.id,
-                    "filePath": row.filePath,
-                    "error": str(exc),
-                }
-            )
-        except GoogleDriveError as exc:
-            if exc.status_code == 401:
-                raise
-            failed.append(
-                {
-                    "chat_cv_id": row.id,
-                    "filePath": row.filePath,
-                    "error": exc.message,
-                }
-            )
+    if not pending_rows:
+        return {
+            "folder": folders,
+            "uploaded": uploaded,
+            "failed": failed,
+            "uploaded_count": 0,
+            "failed_count": 0,
+        }
+
+    with httpx.Client(timeout=60) as client:
+        for row in pending_rows:
+            try:
+                drive_file = upload_pdf_to_drive(
+                    access_token=token,
+                    file_path=row.filePath,
+                    folder_id=folders["user_folder_id"],
+                    client=client,
+                )
+                row.drive_file_id = drive_file["id"]
+                db.commit()
+                db.refresh(row)
+                uploaded.append(
+                    {
+                        "chat_cv_id": row.id,
+                        "filePath": row.filePath,
+                        "drive_file_id": drive_file["id"],
+                        "name": drive_file.get("name"),
+                        "webViewLink": drive_file.get("webViewLink"),
+                    }
+                )
+            except FileNotFoundError as exc:
+                failed.append(
+                    {
+                        "chat_cv_id": row.id,
+                        "filePath": row.filePath,
+                        "error": str(exc),
+                    }
+                )
+            except GoogleDriveError as exc:
+                if exc.status_code == 401:
+                    raise
+                failed.append(
+                    {
+                        "chat_cv_id": row.id,
+                        "filePath": row.filePath,
+                        "error": exc.message,
+                    }
+                )
 
     return {
         "folder": folders,

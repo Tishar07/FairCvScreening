@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../API/axios";
 
 export const ensureDriveFolders = async (accessToken = null) => {
     const payload = accessToken ? { access_token: accessToken } : {};

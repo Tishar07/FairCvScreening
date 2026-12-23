@@ -21,6 +21,11 @@ from services.user_service import get_current_user
 router = APIRouter(prefix="/drive", tags=["Google Drive"])
 
 
+def _drive_http_exception(status_code: int, detail: str) -> HTTPException:
+    headers = {"X-Drive-Auth-Error": "true"} if status_code == status.HTTP_401_UNAUTHORIZED else None
+    return HTTPException(status_code=status_code, detail=detail, headers=headers)
+
+
 @router.post("/folders/ensure", response_model=DriveFoldersResponse)
 def ensure_drive_folders(
     payload: EnsureDriveFoldersRequest | None = Body(None),
@@ -29,9 +34,9 @@ def ensure_drive_folders(
 ):
     token = (payload.access_token if payload else None) or current_user.google_access_token
     if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Google Drive access token is missing. Please sign in with Google.",
+        raise _drive_http_exception(
+            status.HTTP_401_UNAUTHORIZED,
+            "Google Drive access token is missing. Please sign in with Google.",
         )
 
     if payload and payload.access_token and payload.access_token != current_user.google_access_token:
@@ -43,7 +48,7 @@ def ensure_drive_folders(
         folders = ensure_user_folders(access_token=token, user=current_user, db=db)
         return DriveFoldersResponse(**folders)
     except GoogleDriveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+        raise _drive_http_exception(exc.status_code, exc.message)
 
 
 @router.get("/chat-cvs", response_model=list[ChatCVItemResponse])
@@ -69,4 +74,4 @@ def upload_chat_cvs_to_drive(
         )
         return UploadPendingChatCVsResponse(**result)
     except GoogleDriveError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+        raise _drive_http_exception(exc.status_code, exc.message)

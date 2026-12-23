@@ -125,6 +125,8 @@ def save_chat_turn(
     file_name: str | None = None,
     job_id: int | None = None,
     ai_data: Any = None,
+    file_names: list[str] | None = None,
+    extra_user_data: dict[str, Any] | None = None,
 ) -> tuple[Message, Message]:
     job_title: str | None = None
     if job_id is not None:
@@ -139,6 +141,14 @@ def save_chat_turn(
     user_meta: dict[str, Any] | None = None
     if job_id is not None or job_title is not None:
         user_meta = {"job_id": job_id, "job_title": job_title}
+
+    if file_names:
+        user_meta = {**(user_meta or {}), "file_names": file_names}
+        if not file_name:
+            file_name = ", ".join(file_names)
+
+    if extra_user_data:
+        user_meta = {**(user_meta or {}), **extra_user_data}
 
     user_row = Message(
         conversation_id=conversation_id,
@@ -198,12 +208,86 @@ def _ai_rows_match(n8n_ai: Message, backend_ai: Message) -> bool:
     return False
 
 
+def _deduplicate_batch_n8n_messages(
+    rows: list[Message],
+    user_idx: int,
+    backend_ai: Message,
+    batch_outputs: list[Any],
+    skip_indices: set[int],
+) -> None:
+    row = rows[user_idx]
+    user_text = (row.content or "").strip()
+    remaining_outputs = [str(o).strip() for o in batch_outputs if o is not None]
+    if not remaining_outputs:
+        return
+
+    max_window = max(180, 180 * len(remaining_outputs))
+
+    for prev_idx in range(user_idx - 1, -1, -1):
+        if not remaining_outputs:
+            break
+        if prev_idx in skip_indices:
+            continue
+        prev_row = rows[prev_idx]
+        if prev_row.role in ("user", "ai"):
+            break
+        if (
+            prev_row.created_at is not None
+            and row.created_at is not None
+            and (prev_row.created_at.tzinfo is None) == (row.created_at.tzinfo is None)
+            and (row.created_at - prev_row.created_at).total_seconds() > max_window
+        ):
+            break
+        if (
+            prev_row.role == "AI"
+            and not prev_row.data
+            and not prev_row.file_name
+            and _within_turn_window(prev_row.created_at, backend_ai.created_at, max_seconds=max_window)
+        ):
+            ai_text = (prev_row.content or "").strip()
+            if ai_text not in remaining_outputs:
+                continue
+
+            for u_idx in range(prev_idx - 1, -1, -1):
+                if u_idx in skip_indices:
+                    continue
+                u_row = rows[u_idx]
+                if u_row.role in ("user", "ai"):
+                    break
+                if (
+                    u_row.role == "User"
+                    and not u_row.data
+                    and not u_row.file_name
+                    and _within_turn_window(u_row.created_at, row.created_at, max_seconds=max_window)
+                    and (u_row.content or "").strip() == user_text
+                ):
+                    skip_indices.add(prev_idx)
+                    skip_indices.add(u_idx)
+                    remaining_outputs.remove(ai_text)
+                    break
+
+
 def _deduplicate_n8n_messages(rows: list[Message]) -> list[Message]:
     """Drop redundant n8n-written ('User'/'AI') rows when a matching backend ('user'/'ai') turn exists."""
     skip_indices: set[int] = set()
 
     for idx, row in enumerate(rows):
         if row.role != "user":
+            continue
+
+        if (
+            idx + 1 < len(rows)
+            and rows[idx + 1].role == "ai"
+            and isinstance(rows[idx + 1].data, dict)
+            and isinstance(rows[idx + 1].data.get("batch_outputs"), list)
+        ):
+            _deduplicate_batch_n8n_messages(
+                rows=rows,
+                user_idx=idx,
+                backend_ai=rows[idx + 1],
+                batch_outputs=rows[idx + 1].data["batch_outputs"],
+                skip_indices=skip_indices,
+            )
             continue
 
         user_text = (row.content or "").strip()
@@ -279,12 +363,20 @@ def get_conversation_messages(
         raw_role = (row.role or "").lower()
         role = "user" if raw_role in ("user", "human") else "ai"
         job_title = row.data.get("job_title") if isinstance(row.data, dict) else None
+        raw_file_names = row.data.get("file_names") if isinstance(row.data, dict) else None
+        if isinstance(raw_file_names, list) and raw_file_names:
+            file_names = [str(name) for name in raw_file_names if name]
+        elif row.file_name:
+            file_names = [row.file_name]
+        else:
+            file_names = []
         messages.append(
             ChatHistoryMessageSchema(
                 id=row.id,
                 role=role,
                 content=row.content or "",
                 file_name=row.file_name,
+                file_names=file_names,
                 message_type=row.message_type,
                 job_title=job_title,
                 data=row.data,

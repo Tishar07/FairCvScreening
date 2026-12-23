@@ -224,15 +224,23 @@
     white-space: nowrap;
 }
 
-.user-file {
+.user-files-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-top: 6px;
+}
+
+.user-file {
     max-width: 100%;
     font-size: 13px;
     color: var(--text-secondary);
     background: var(--bg-surface-subtle);
     padding: 4px 10px;
     border-radius: 10px;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     overflow-wrap: anywhere;
 }
 
@@ -313,6 +321,150 @@
 .loading-message {
     color: var(--text-muted);
     font-style: italic;
+}
+
+/* =========================================
+   MULTI-PDF SCANNING PROGRESS
+   ========================================= */
+
+.chat-scan-status {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 420px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-default);
+}
+
+.chat-scan-status-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.chat-scan-progress {
+    --progress-bar-radius: 999px;
+    --progress-bar-track: var(--bg-surface-hover);
+    --progress-bar-fill: var(--accent-blue);
+    appearance: none;
+    border: 0 solid;
+    overflow: clip;
+    width: 100%;
+    height: 8px;
+    border-radius: var(--progress-bar-radius);
+    background: var(--progress-bar-track);
+}
+
+.chat-scan-progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+.chat-scan-progress::-webkit-progress-value {
+    background: var(--progress-bar-fill);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.3s ease;
+}
+
+.chat-scan-progress::-moz-progress-bar {
+    background: var(--progress-bar-fill);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.3s ease;
+}
+
+/* =========================================
+   GOOGLE DRIVE SYNC CONTROLS
+   ========================================= */
+
+.chat-drive-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.chat-drive-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 32px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.chat-drive-pill.pending {
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+    border-color: var(--accent-blue-border);
+}
+
+.chat-drive-pill.pending:hover:not(:disabled) {
+    border-color: var(--accent-blue);
+}
+
+.chat-drive-pill.synced {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border-color: var(--status-success-border);
+}
+
+.chat-drive-pill:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.chat-drive-list-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 32px;
+    min-block-size: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface-subtle);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.chat-drive-list-btn:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-strong);
+}
+
+.chat-drive-modal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.chat-drive-modal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-default);
+}
+
+.chat-drive-modal-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
 }
 
 

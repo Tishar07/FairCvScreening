@@ -1,5 +1,5 @@
-from typing import Any
-from pydantic import BaseModel, ConfigDict
+from typing import Any, Optional
+from pydantic import BaseModel, ConfigDict, Field
 
 from schemas.conversation_schema import ConversationSchema
 
@@ -20,8 +20,19 @@ class ChatRequest(BaseModel):
     message: str | None = None
 
 
+class ChatFileScanResult(BaseModel):
+    file_name: str
+    status: str
+    chat_cv_id: Optional[int] = None
+    output: Optional[str] = None
+    error: Optional[str] = None
+
+
 class ChatSendResponse(BaseModel):
     session_id: int
     conversation: ConversationSchema
     output: str
     data: Any = None
+    chat_cv_ids: list[int] = Field(default_factory=list)
+    results: list[ChatFileScanResult] = Field(default_factory=list)
+    drive_upload: Optional[dict[str, Any]] = None

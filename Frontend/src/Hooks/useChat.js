@@ -16,6 +16,7 @@ export const useSendChatMessage = () => {
         mutationFn: sendChatMessage,
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["conversations"] });
+            queryClient.invalidateQueries({ queryKey: ["chatCvs"] });
             if (data?.session_id) {
                 queryClient.invalidateQueries({
                     queryKey: ["conversationMessages", data.session_id],

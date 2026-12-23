@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any, List, Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CreateConversationRequest(BaseModel):
@@ -29,6 +29,7 @@ class ChatHistoryMessageSchema(BaseModel):
     role: str
     content: str
     file_name: Optional[str] = None
+    file_names: List[str] = Field(default_factory=list)
     message_type: Optional[str] = None
     job_title: Optional[str] = None
     data: Any = None

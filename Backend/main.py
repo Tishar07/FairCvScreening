@@ -24,6 +24,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Drive-Auth-Error"],
 )
 
 app.include_router(googleAuth_router)
