@@ -20,6 +20,7 @@ from models.Conversation import Conversation
 from models.Message import Message
 from models.Department import Department
 from models import N8nChatHistory
+from models.ChatCV import ChatCV
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config

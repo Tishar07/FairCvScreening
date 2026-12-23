@@ -1,13 +1,66 @@
 import json
+import re
+import uuid
+from pathlib import Path
 from typing import Any
 
 import httpx
+from sqlalchemy.orm import Session
 
 from core.config import settings
+from models.ChatCV import ChatCV
 from schemas.ocr import OutputFormat
 from services.geminiOcr_services import ocr_service
 
 N8N_WEBHOOK = settings.N8N_WEBHOOK
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def is_pdf_upload(file: Any) -> bool:
+    if file is None:
+        return False
+    content_type = (getattr(file, "content_type", None) or "").lower().split(";")[0].strip()
+    filename = (getattr(file, "filename", None) or "").lower().strip()
+    return content_type == "application/pdf" or filename.endswith(".pdf")
+
+
+def save_chat_pdf_file(file_bytes: bytes, filename: str | None, user_id: int) -> str:
+    base_upload_dir = Path(settings.CHAT_CV_UPLOAD_DIR)
+    is_relative = not base_upload_dir.is_absolute()
+    resolved_base = (BACKEND_DIR / base_upload_dir if is_relative else base_upload_dir).resolve()
+    user_dir = (resolved_base / str(user_id)).resolve()
+    user_dir.mkdir(parents=True, exist_ok=True)
+
+    raw_name = Path(filename or "cv.pdf").name
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name).strip("._") or "cv.pdf"
+    if not safe_name.lower().endswith(".pdf"):
+        safe_name = f"{safe_name}.pdf"
+
+    unique_name = f"{uuid.uuid4().hex}_{safe_name}"
+    target_path = (user_dir / unique_name).resolve()
+    target_path.relative_to(user_dir)
+    target_path.write_bytes(file_bytes)
+
+    if is_relative:
+        return (base_upload_dir / str(user_id) / unique_name).as_posix()
+    return str(target_path)
+
+
+def create_chat_cv_record(
+    db: Session,
+    user_id: int,
+    file_path: str,
+    cv_data: Any = None,
+) -> ChatCV:
+    chat_cv = ChatCV(
+        cvData=cv_data,
+        filePath=file_path,
+        created_by=user_id,
+    )
+    db.add(chat_cv)
+    db.commit()
+    db.refresh(chat_cv)
+    return chat_cv
 
 
 def extract_n8n_output(data: Any) -> str:
@@ -32,6 +85,8 @@ async def send_chat_to_n8n(
     current_log_user_id: int | None = None,
     file=None,
     session_id: int | str | None = None,
+    cv_result_holder: dict[str, Any] | None = None,
+    file_path: str | None = None,
 ):
     cv_data = None
 
@@ -46,6 +101,8 @@ async def send_chat_to_n8n(
             mime_type=file.content_type or "application/octet-stream",
             output_format=OutputFormat.STRUCTURED_JSON,
         )
+        if cv_result_holder is not None:
+            cv_result_holder["cv_data"] = cv_data
 
     payload = {
         "messages": message,
@@ -53,6 +110,7 @@ async def send_chat_to_n8n(
         "jobId": job_id,
         "currentLogUserId": current_log_user_id,
         "cv": cv_data,
+        "filePath": file_path,
     }
 
     async with httpx.AsyncClient(timeout=120) as client:

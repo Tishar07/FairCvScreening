@@ -1,4 +1,5 @@
-from typing import Optional
+from pathlib import Path
+from typing import Any, Optional
 
 import httpx
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -13,7 +14,14 @@ from schemas.conversation_schema import (
     ConversationSchema,
     CreateConversationRequest,
 )
-from services.chat_services import extract_n8n_output, send_chat_to_n8n
+from services.chat_services import (
+    BACKEND_DIR,
+    create_chat_cv_record,
+    extract_n8n_output,
+    is_pdf_upload,
+    save_chat_pdf_file,
+    send_chat_to_n8n,
+)
 from services.conversation_services import (
     create_conversation as create_conversation_service,
     delete_conversation as delete_conversation_service,
@@ -131,6 +139,14 @@ def delete_conversation(
         )
 
 
+def _cleanup_saved_file(file_path: str | None) -> None:
+    if not file_path:
+        return
+    saved = Path(file_path)
+    resolved = saved if saved.is_absolute() else (BACKEND_DIR / saved)
+    resolved.unlink(missing_ok=True)
+
+
 @router.post("/send", response_model=ChatSendResponse)
 async def send_chat(
     message: str = Form(""),
@@ -163,30 +179,70 @@ async def send_chat(
         session_id = conversation.id
 
     uploaded_file_name = file.filename if file and file.filename else None
+    pdf_upload = is_pdf_upload(file)
+    saved_file_path: str | None = None
+    cv_result_holder: dict[str, Any] = {}
+
+    if pdf_upload and file is not None:
+        pdf_bytes = await file.read()
+        if not pdf_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded file is empty.",
+            )
+        await file.seek(0)
+        saved_file_path = save_chat_pdf_file(
+            file_bytes=pdf_bytes,
+            filename=uploaded_file_name,
+            user_id=current_log_user_id,
+        )
 
     try:
-        n8n_response = await send_chat_to_n8n(
-            message=cleaned_message,
-            job_id=job_id,
-            current_log_user_id=current_log_user_id,
-            session_id=session_id,
-            file=file,
-        )
+        n8n_kwargs: dict[str, Any] = {
+            "message": cleaned_message,
+            "job_id": job_id,
+            "current_log_user_id": current_log_user_id,
+            "session_id": session_id,
+            "file": file,
+        }
+        if pdf_upload:
+            n8n_kwargs["cv_result_holder"] = cv_result_holder
+            n8n_kwargs["file_path"] = saved_file_path
+
+        n8n_response = await send_chat_to_n8n(**n8n_kwargs)
     except ValueError as e:
+        _cleanup_saved_file(saved_file_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
     except httpx.HTTPStatusError as e:
+        _cleanup_saved_file(saved_file_path)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"n8n workflow error ({e.response.status_code}): {e.response.text}",
         )
     except httpx.RequestError as e:
+        _cleanup_saved_file(saved_file_path)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Could not reach n8n workflow: {str(e)}",
         )
+    except Exception:
+        _cleanup_saved_file(saved_file_path)
+        raise
+
+    if pdf_upload and saved_file_path is not None:
+        try:
+            create_chat_cv_record(
+                db=db,
+                user_id=current_log_user_id,
+                file_path=saved_file_path,
+                cv_data=cv_result_holder.get("cv_data"),
+            )
+        except Exception:
+            _cleanup_saved_file(saved_file_path)
+            raise
 
     output_text = extract_n8n_output(n8n_response)
 

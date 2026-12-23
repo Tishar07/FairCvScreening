@@ -43,10 +43,12 @@ export const getSafeRedirectPath = (from) => {
     return path;
 };
 
-export const googleLogin = async (googleToken) => {
-    const res = await api.post("/auth/google", {
-        token: googleToken,
-    });
+export const googleLogin = async (googlePayload) => {
+    const body =
+        typeof googlePayload === "string"
+            ? { token: googlePayload }
+            : googlePayload;
+    const res = await api.post("/auth/google", body);
     return res.data;
 };
 

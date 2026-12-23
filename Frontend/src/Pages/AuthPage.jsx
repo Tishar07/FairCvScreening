@@ -1,35 +1,19 @@
 import { useEffect, useState } from "react";
 import { Alert, Card, Container, Spinner } from "react-bootstrap";
-import { GoogleLogin } from "@react-oauth/google";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import ThemisLogo from "../Assets/ThemisLogo.png";
+import GoogleLoginButton from "../Components/GoogleLoginButton";
 import { useAuth } from "../Hooks/useAuth";
-import { useGoogleLogin } from "../Hooks/useGoogleLogin";
-import { useTheme } from "../Hooks/useTheme";
 import { getSafeRedirectPath } from "../Services/authServices";
 
 export default function AuthPage() {
   const { isAuthenticated, isLoading } = useAuth();
-  const { isDark } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [authError, setAuthError] = useState("");
+  const [isPending, setIsPending] = useState(false);
 
   const redirectPath = getSafeRedirectPath(location.state?.from);
-
-  const { mutate: login, isPending } = useGoogleLogin({
-    onSuccess: () => {
-      setAuthError("");
-      navigate(redirectPath, { replace: true });
-    },
-    onError: (error) => {
-      setAuthError(
-        error?.response?.data?.detail ||
-          error?.message ||
-          "Sign-in failed. Please try again."
-      );
-    },
-  });
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -84,19 +68,13 @@ export default function AuthPage() {
                 className="d-flex justify-content-center"
                 aria-labelledby="google-signin-label"
               >
-                <GoogleLogin
-                  onSuccess={(credentialResponse) => {
+                <GoogleLoginButton
+                  onLoginSuccess={() => {
                     setAuthError("");
-                    login(credentialResponse.credential);
+                    navigate(redirectPath, { replace: true });
                   }}
-                  onError={() => {
-                    setAuthError("Google sign-in failed. Please try again.");
-                  }}
-                  theme={isDark ? "filled_black" : "outline"}
-                  size="large"
-                  shape="rectangular"
-                  text="signin_with"
-                  width="340"
+                  onLoginError={(message) => setAuthError(message)}
+                  onMutationStateChange={setIsPending}
                 />
               </div>
 

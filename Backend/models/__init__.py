@@ -10,6 +10,7 @@ from models.Conversation import Conversation
 from models.Message import Message
 from models.Department import Department
 from models.n8n_chat_history import N8nChatHistory
+from models.ChatCV import ChatCV
 
 __all__ = [
     "User",
@@ -23,6 +24,7 @@ __all__ = [
     "Conversation",
     "Message",
     "Department",
-    "N8nChatHistory"
+    "N8nChatHistory",
+    "ChatCV",
 ]
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Spinner } from "react-bootstrap";
-import { Briefcase } from "react-bootstrap-icons";
+import { Briefcase, List, Pen } from "react-bootstrap-icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,10 @@ import "../Style/ChatComponent.css";
 function ChatComponent({
     activeConversationId = null,
     onConversationCreated,
+    isMobile = false,
+    mobileSidebarOpen = false,
+    onOpenMobileSidebar,
+    onNewChat,
 }) {
     const [messages, setMessages] = useState([]);
     const [conversationTitle, setConversationTitle] = useState(null);
@@ -211,11 +215,38 @@ function ChatComponent({
 
     return (
         <div className="chat-panel">
-            {conversationTitle && (
+            {(conversationTitle || isMobile) && (
                 <div className="chat-conversation-header">
-                    <span className="chat-conversation-title" title={conversationTitle}>
-                        {conversationTitle}
+                    {isMobile && (
+                        <button
+                            type="button"
+                            className="mobile-chat-header-btn"
+                            onClick={onOpenMobileSidebar}
+                            aria-label="Open chat history"
+                            aria-controls="mobile-chat-sidebar"
+                            aria-expanded={mobileSidebarOpen}
+                            title="Chat history"
+                        >
+                            <List size={20} aria-hidden="true" />
+                        </button>
+                    )}
+                    <span
+                        className="chat-conversation-title"
+                        title={conversationTitle || "New Chat"}
+                    >
+                        {conversationTitle || "New Chat"}
                     </span>
+                    {isMobile && (
+                        <button
+                            type="button"
+                            className="mobile-chat-header-btn"
+                            onClick={onNewChat}
+                            aria-label="Start new chat"
+                            title="New Chat"
+                        >
+                            <Pen size={17} aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
             )}
 

@@ -2,6 +2,7 @@
     width: 100%;
     max-width: 850px;
     margin: 0 auto;
+    container: chatbar / inline-size;
 }
 
 /* =========================================
@@ -54,7 +55,7 @@
     max-width: 100%;
 
     margin-bottom: 8px;
-    padding: 8px 12px;
+    padding: 6px 12px;
 
     background: var(--bg-surface-subtle);
     border: 1px solid var(--border-default);
@@ -65,7 +66,7 @@
 }
 
 .selected-file-name {
-    max-width: 300px;
+    max-width: min(300px, 65vw);
 
     overflow: hidden;
     text-overflow: ellipsis;
@@ -76,9 +77,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
+
+    min-inline-size: 28px;
+    min-block-size: 28px;
 
     border: none;
     background: transparent;
+    border-radius: 50%;
 
     color: var(--text-muted);
 
@@ -87,25 +93,26 @@
 
 .remove-file-button:hover {
     color: var(--text-strong);
+    background: var(--bg-surface-hover);
 }
 
 /* =========================================
-   CHAT BAR
+   CHAT BAR (COMPOSER)
    ========================================= */
 
 .chat-bar {
     width: 100%;
-    min-height: 60px;
 
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 8px;
 
-    padding: 8px 10px;
+    padding: 12px 14px 10px;
 
     background: var(--chat-bar-bg);
 
     border: 1px solid var(--chat-bar-border);
-    border-radius: 30px;
+    border-radius: 24px;
 
     box-sizing: border-box;
     box-shadow: var(--shadow-card);
@@ -121,6 +128,96 @@
     box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
 }
 
+.chat-bar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.chat-bar-actions-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+/* =========================================
+   AUTO-GROWING PROMPT TEXTAREA
+   ========================================= */
+
+.chat-input-grow {
+    width: 100%;
+    min-width: 0;
+}
+
+.chat-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+
+    field-sizing: content;
+    height: auto;
+    min-block-size: 1.5lh;
+    max-block-size: 8lh;
+
+    border: none;
+    outline: none;
+    resize: none;
+
+    background: transparent;
+
+    padding: 2px 4px;
+    margin: 0;
+
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.chat-input::placeholder {
+    color: var(--text-muted);
+}
+
+/* Fallback for browsers without CSS field-sizing: content */
+@supports not (field-sizing: content) {
+    .chat-input-grow {
+        display: grid;
+    }
+
+    .chat-input-grow::after,
+    .chat-input-grow > .chat-input {
+        grid-area: 1 / 1 / 2 / 2;
+        font-family: inherit;
+        font-size: 15px;
+        line-height: 1.5;
+        padding: 2px 4px;
+        min-height: 24px;
+        max-height: 180px;
+        box-sizing: border-box;
+    }
+
+    .chat-input-grow::after {
+        content: attr(data-replicated-value) " ";
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .chat-input-grow > .chat-input {
+        overflow-y: auto;
+    }
+}
+
 /* =========================================
    JOB SELECT DROPDOWN
    ========================================= */
@@ -128,8 +225,8 @@
 .job-select-dropdown {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
-    margin: 0 4px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .job-dropdown-toggle {
@@ -137,7 +234,9 @@
     align-items: center;
     gap: 7px;
 
-    padding: 7px 14px;
+    max-width: 100%;
+    min-block-size: 36px;
+    padding: 6px 12px;
 
     border-radius: 20px;
     border: 1px solid transparent;
@@ -203,7 +302,7 @@
 }
 
 .job-toggle-label {
-    max-width: 180px;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -227,7 +326,7 @@
     padding: 6px !important;
 
     min-width: 280px !important;
-    max-width: 380px !important;
+    max-width: min(380px, calc(100vw - 32px)) !important;
     max-height: 280px;
     overflow-y: auto;
 
@@ -329,37 +428,15 @@
 }
 
 /* =========================================
-   INPUT
-   ========================================= */
-
-.chat-input {
-    flex: 1;
-
-    min-width: 0;
-
-    border: none;
-    outline: none;
-
-    background: transparent;
-
-    padding: 0 12px;
-
-    color: var(--text-strong);
-    font-size: 15px;
-}
-
-.chat-input::placeholder {
-    color: var(--text-muted);
-}
-
-/* =========================================
    BUTTONS
    ========================================= */
 
 .chat-bar-button,
 .send-button {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
+    min-inline-size: 38px;
+    min-block-size: 38px;
 
     display: flex;
     align-items: center;
@@ -377,8 +454,8 @@
 /* Upload */
 
 .chat-bar-button {
-    background: transparent;
-    color: var(--text-muted);
+    background: var(--bg-surface-subtle);
+    color: var(--text-secondary);
 }
 
 .chat-bar-button:hover:not(:disabled) {
@@ -407,13 +484,37 @@
     transform: none;
 }
 
-/* Responsive adjustments */
-@media (max-width: 600px) {
+/* Touch targets & compact container adaptations */
+@media (pointer: coarse) {
+    .chat-bar-button,
+    .send-button {
+        width: 44px;
+        height: 44px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
+
+    .job-dropdown-toggle {
+        min-block-size: 44px;
+    }
+
+    .remove-file-button {
+        min-inline-size: 36px;
+        min-block-size: 36px;
+    }
+}
+
+@container chatbar (inline-size <= 460px) {
+    .chat-bar {
+        padding: 10px 12px 8px;
+        border-radius: 20px;
+    }
+
     .job-toggle-label {
-        max-width: 100px;
+        max-width: 145px;
     }
 
     .job-dropdown-menu {
-        min-width: 230px !important;
+        min-width: 220px !important;
     }
 }

@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     N8N_ALIAS_AGENT : str
     N8N_WEBHOOK: str
     GEMINI_API_KEY:str
+    CHAT_CV_UPLOAD_DIR: str = "uploads/chat_cvs"
+    GOOGLE_DRIVE_ROOT_FOLDER: str = "ThemisCV"
 
     #set to one day
     ACCESS_TOKEN_EXPIRE_MINUTES : int = 24 * 60

@@ -10,7 +10,7 @@ router =APIRouter (prefix="/auth", tags=["Auth"])
 
 @router.post("/google")
 def google_login(payload:GoogleLoginRequest , db:Session = Depends(get_db)):
-    result = auth_google_user(payload.token,db)
+    result = auth_google_user(payload.token, db, access_token=payload.access_token)
 
     if not result :
         raise HTTPException(
