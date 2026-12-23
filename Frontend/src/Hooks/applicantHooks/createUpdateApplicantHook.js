@@ -14,6 +14,9 @@ export const useCreateApplicant = () => {
             client.invalidateQueries({
                 queryKey: ["applications"]
             });
+            client.invalidateQueries({
+                queryKey: ["jobApplications"]
+            });
         }
     });
 };
@@ -27,6 +30,9 @@ export const useUploadApplicantCvToDrive = () => {
             client.invalidateQueries({
                 queryKey: ["applications"]
             });
+            client.invalidateQueries({
+                queryKey: ["jobApplications"]
+            });
         }
     });
 };
@@ -39,6 +45,9 @@ export const useUpdateApplicant = () => {
         onSuccess: (_data, variables) => {
             client.invalidateQueries({
                 queryKey: ["applications"]
+            });
+            client.invalidateQueries({
+                queryKey: ["jobApplications"]
             });
             client.invalidateQueries({
                 queryKey: ["applicantDetail", variables.applicationId]

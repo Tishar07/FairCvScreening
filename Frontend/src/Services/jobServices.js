@@ -67,6 +67,17 @@ export const getJobDetail = async (jobId)=>{
     }
 }
 
+export const getJobApplications = async (jobId) => {
+    try {
+        const response = await api.get(`/jobs/${jobId}/applications`);
+        return response.data;
+    } catch (error) {
+        throw new Error(
+            error.response?.data?.detail || "Failed to fetch job applications"
+        );
+    }
+};
+
 export const getJobSkills = async ()=>{
     try{
         const response = await api.get("/jobs/get_jobSkills");

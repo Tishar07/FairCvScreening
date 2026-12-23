@@ -1,0 +1,358 @@
+.job-form-tablist {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border-default);
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.job-form-tablist::-webkit-scrollbar {
+    display: none;
+}
+
+.job-form-tab {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 0.65rem 1rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.18s ease;
+}
+
+.job-form-tab:hover {
+    color: var(--text-strong);
+}
+
+.job-form-tab:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.job-form-tab[aria-selected="true"] {
+    color: var(--text-strong);
+}
+
+.job-form-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--accent-blue);
+}
+
+.job-form-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4rem;
+    height: 1.35rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: var(--bg-surface-subtle);
+    color: var(--text-secondary);
+}
+
+.job-form-tab[aria-selected="true"] .job-form-tab-count {
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+}
+
+/* Applicants table panel inside Job modal */
+.job-applicants-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.job-applicants-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    padding: 0 0.75rem;
+    min-width: 220px;
+    flex: 1 1 240px;
+    max-width: 340px;
+    height: 38px;
+}
+
+.job-applicants-search:focus-within {
+    border-color: var(--accent-blue);
+}
+
+.job-applicants-search i {
+    color: var(--text-muted);
+}
+
+.job-applicants-search input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-strong);
+    width: 100%;
+    font-size: 0.88rem;
+}
+
+.job-applicants-search input::placeholder {
+    color: var(--text-muted);
+}
+
+.job-applicants-clear-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 0;
+    cursor: pointer;
+}
+
+.job-applicants-filter-select {
+    width: auto;
+    min-width: 155px;
+    height: 38px;
+    font-size: 0.88rem;
+}
+
+.job-applicants-table-wrapper {
+    width: 100%;
+    max-block-size: min(420px, 55vh);
+    overflow: auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    container-type: inline-size;
+}
+
+.job-applicants-table-wrapper:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.job-applicants-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.job-applicants-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+}
+
+.job-applicants-table thead th {
+    background: var(--bg-table-head);
+    color: var(--text-strong);
+    font-weight: 600;
+    font-size: 0.83rem;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.job-applicants-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.job-applicants-sort-btn:hover {
+    color: var(--accent-blue-text);
+}
+
+.job-applicants-table tbody th,
+.job-applicants-table tbody td {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.87rem;
+    vertical-align: middle;
+}
+
+.job-applicants-table tbody th {
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.job-applicants-table tbody tr:hover th,
+.job-applicants-table tbody tr:hover td {
+    background: var(--bg-surface-hover);
+}
+
+.job-applicants-table tbody tr:last-child th,
+.job-applicants-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.job-applicants-score-pill {
+    display: inline-block;
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.job-applicants-status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.job-applicants-status-pill--shortlisted {
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+}
+
+.job-applicants-status-pill--rejected {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-text);
+}
+
+.job-applicants-status-pill--pending {
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+}
+
+.job-applicants-status-pill--default {
+    background: var(--status-neutral-bg);
+    color: var(--status-neutral-text);
+}
+
+/* Responsive stacked cards for narrow containers */
+@container (width < 600px) {
+    .job-applicants-table,
+    .job-applicants-table thead,
+    .job-applicants-table tbody,
+    .job-applicants-table tr,
+    .job-applicants-table th,
+    .job-applicants-table td {
+        display: block;
+    }
+
+    .job-applicants-table thead {
+        display: none;
+    }
+
+    .job-applicants-table tbody tr {
+        margin: 0.65rem;
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .job-applicants-table tbody th {
+        background: var(--bg-table-head);
+        border-bottom: 1px solid var(--border-default);
+    }
+
+    .job-applicants-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .job-applicants-table tbody td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+}
+
+/* Stats panel inside Job modal */
+.job-form-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.job-form-kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-left-width: 4px;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+}
+
+.job-form-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.job-form-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-strong);
+    line-height: 1.2;
+}
+
+.job-form-chart-card {
+    width: 100%;
+    height: 310px;
+    padding: 1rem;
+    background: linear-gradient(145deg, var(--bg-card-start), var(--bg-card-end));
+    border: 1px solid var(--border-default);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.job-form-chart-canvas-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.job-form-chart-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    gap: 0.4rem;
+}
+
+@media (max-width: 767px) {
+    .job-form-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

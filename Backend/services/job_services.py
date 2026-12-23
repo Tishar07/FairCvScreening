@@ -4,6 +4,8 @@ from core.database import get_db
 from models.Job import Job
 from models.Department import Department
 from models.Job_Skill import Job_Skill
+from models.Application import Application
+from models.Applicant import Applicant
 from sqlalchemy.exc import SQLAlchemyError
 from models.Skill import Skill
 from sqlalchemy import func
@@ -250,6 +252,137 @@ def create_job(
 
     except SQLAlchemyError:
         db.rollback()
+        raise
+
+
+def _normalize_application_status(value: str | None) -> str:
+    cleaned = str(value or "").strip()
+    lowered = cleaned.lower()
+    if lowered == "pending":
+        return "Pending"
+    if lowered == "shortlisted":
+        return "Shortlisted"
+    if lowered == "rejected":
+        return "Rejected"
+    return cleaned or "Pending"
+
+
+def _build_monthly_applications(month_counts: dict[tuple[int, int], int]) -> list[dict]:
+    if not month_counts:
+        return []
+
+    start_year, start_month = min(month_counts.keys())
+    end_year, end_month = max(month_counts.keys())
+
+    # Guard against unexpectedly wide date ranges.
+    total_months = (end_year - start_year) * 12 + (end_month - start_month) + 1
+    if total_months > 120:
+        return [
+            {
+                "month": f"{year:04d}-{month:02d}",
+                "label": datetime(year, month, 1).strftime("%b %Y"),
+                "count": count,
+            }
+            for (year, month), count in sorted(month_counts.items())
+        ]
+
+    timeline = []
+    year, month = start_year, start_month
+    while (year, month) <= (end_year, end_month):
+        timeline.append(
+            {
+                "month": f"{year:04d}-{month:02d}",
+                "label": datetime(year, month, 1).strftime("%b %Y"),
+                "count": month_counts.get((year, month), 0),
+            }
+        )
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+
+    return timeline
+
+
+def get_job_applications(job_id: int, created_by: int, db: Session):
+    try:
+        job = (
+            db.query(Job)
+            .filter(
+                Job.id == job_id,
+                Job.created_by == created_by,
+                Job.deleted == False
+            )
+            .first()
+        )
+        if job is None:
+            return None
+
+        rows = (
+            db.query(Application, Applicant)
+            .join(Applicant, Application.applicant_id == Applicant.id)
+            .filter(
+                Application.job_id == job_id,
+                Application.deleted == False,
+                Applicant.deleted == False
+            )
+            .order_by(Application.created_at.desc())
+            .all()
+        )
+
+        pending_count = 0
+        shortlisted_count = 0
+        rejected_count = 0
+        month_counts: dict[tuple[int, int], int] = {}
+        applications = []
+
+        for application, applicant in rows:
+            normalized_status = _normalize_application_status(application.status)
+            if normalized_status == "Pending":
+                pending_count += 1
+            elif normalized_status == "Shortlisted":
+                shortlisted_count += 1
+            elif normalized_status == "Rejected":
+                rejected_count += 1
+
+            created_at = getattr(application, "created_at", None)
+            if isinstance(created_at, datetime):
+                key = (created_at.year, created_at.month)
+                month_counts[key] = month_counts.get(key, 0) + 1
+
+            applications.append(
+                {
+                    "id": application.id,
+                    "applicant_id": application.applicant_id,
+                    "job_id": application.job_id,
+                    "cv_id": application.cv_id,
+                    "firstName": applicant.firstName,
+                    "lastName": applicant.lastName,
+                    "email": applicant.email,
+                    "phone": applicant.phone,
+                    "score": application.score,
+                    "status": normalized_status,
+                    "created_at": (
+                        created_at.isoformat()
+                        if isinstance(created_at, datetime)
+                        else created_at
+                    ),
+                }
+            )
+
+        return {
+            "jobId": job.id,
+            "jobTitle": job.title,
+            "applications": applications,
+            "stats": {
+                "total": len(applications),
+                "pending": pending_count,
+                "shortlisted": shortlisted_count,
+                "rejected": rejected_count,
+                "monthlyApplications": _build_monthly_applications(month_counts),
+            },
+        }
+    except SQLAlchemyError:
         raise
 
 

@@ -1,176 +1,152 @@
-import Button from 'react-bootstrap/Button';
-import Modal from 'react-bootstrap/Modal';
-import Form from 'react-bootstrap/Form';
-import Badge from 'react-bootstrap/Badge';
-import { useState, useEffect } from 'react';
+import Button from "react-bootstrap/Button";
+import Modal from "react-bootstrap/Modal";
+import Form from "react-bootstrap/Form";
+import Badge from "react-bootstrap/Badge";
+import Spinner from "react-bootstrap/Spinner";
+import { useState, useRef } from "react";
 
-import { useGetDepartment } from '../../Hooks/departmentHooks/getDepartmentHooks';
-import { useGetJobDetails, useGetJobSkill} from '../../Hooks/jobHooks/useJobs';
-import { useCreateJob, useUpdateJob } from '../../Hooks/jobHooks/createUpdateJobHook';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { useGetDepartment } from "../../Hooks/departmentHooks/getDepartmentHooks";
+import {
+    useGetJobApplications,
+    useGetJobDetails,
+    useGetJobSkill
+} from "../../Hooks/jobHooks/useJobs";
+import { useCreateJob, useUpdateJob } from "../../Hooks/jobHooks/createUpdateJobHook";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import "../../Style/JobAddViewEditComponent.css";
+import JobApplicantsTablePanel from "./JobApplicantsTablePanel";
+import JobFormStatsPanel from "./JobFormStatsPanel";
 
+const EDIT_TABS = [
+    { id: "details", label: "Job Details", icon: "bi-briefcase" },
+    { id: "applicants", label: "Applicants", icon: "bi-people" },
+    { id: "stats", label: "Stats", icon: "bi-bar-chart-line" }
+];
 
-export default function JobAddViewEditComponent({
-    show,
-    handleClose,
-    isEditView = false,
-    jobId = null,
+const IMPORTANCE_WEIGHTS = {
+    Required: 5,
+    Preferred: 3,
+    "Nice to have": 2
+};
+
+function JobModalForm({
+    isEditView,
+    jobId,
+    jobDetails,
+    isJobLoading,
+    isJobError,
+    jobError,
+    jobApplicationsData,
+    isJobApplicationsLoading,
+    isJobApplicationsError,
+    jobApplicationsError,
+    handleClose
 }) {
-
     const updateJobMutation = useUpdateJob();
-
-    //Skills Data
-    const { data: skillsData,isLoading: isSkillsLoading,isError: isSkillsError } = useGetJobSkill();
-
-    const skillOptions = skillsData?.map(skill => ({
-        name: skill.name,
-        id: skill.skillId
-    })) ?? [];
-
-    // Department data
-    const {
-        data: departmentList,
-        isLoading,
-        isError,
-        error
-    } = useGetDepartment();
-
-    // Job states
     const createJob = useCreateJob();
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [departmentId, setDepartmentId] = useState("");
-    const [location, setLocation] = useState("");
-    const [level, setLevel] = useState("");
-    const [numOpenings, setNumOfOpenings] = useState(1);
-    const [experienceRequired, setExpYears] = useState(0);
+    const formRef = useRef(null);
+    const tabRefs = useRef([]);
 
-    // Skill states
+    const [activeTab, setActiveTab] = useState("details");
+
+    const {
+        data: skillsData,
+        isLoading: isSkillsLoading,
+        isError: isSkillsError
+    } = useGetJobSkill();
+
+    const skillOptions =
+        skillsData?.map((skill) => ({
+            name: skill.name,
+            id: skill.skillId
+        })) ?? [];
+
+    const { data: departmentList, isLoading, isError, error } = useGetDepartment();
+
+    const [title, setTitle] = useState(() => (isEditView ? jobDetails?.title || "" : ""));
+    const [description, setDescription] = useState(() =>
+        isEditView ? jobDetails?.description || "" : ""
+    );
+    const [departmentId, setDepartmentId] = useState(() =>
+        isEditView && jobDetails?.departmentId != null ? String(jobDetails.departmentId) : ""
+    );
+    const [location, setLocation] = useState(() =>
+        isEditView ? jobDetails?.location || "" : ""
+    );
+    const [level, setLevel] = useState(() => (isEditView ? jobDetails?.level || "" : ""));
+    const [numOpenings, setNumOfOpenings] = useState(() =>
+        isEditView ? (jobDetails?.numOpenings ?? 1) : 1
+    );
+    const [experienceRequired, setExpYears] = useState(() =>
+        isEditView ? (jobDetails?.experienceRequired ?? 0) : 0
+    );
+
     const [selectedSkill, setSelectedSkill] = useState("");
     const [importance, setImportance] = useState("Required");
-    const [skills, setSkills] = useState([]);
+    const [skills, setSkills] = useState(() =>
+        isEditView && jobDetails?.skills
+            ? jobDetails.skills
+                  .map((skill) => ({
+                      name: skill.name,
+                      id: Number(skill.skill_id),
+                      weight: Number(skill.weight),
+                      importance: skill.importance
+                  }))
+                  .sort((a, b) => b.weight - a.weight)
+            : []
+    );
 
-    const {
-        data: jobDetails,
-        isLoading: isJobLoading,
-        isError: isJobError,
-        error: jobError
-    } = useGetJobDetails(isEditView && show ? jobId : null);
-
-
-    // Importance weights
-    const importanceWeights = {
-        "Required": 5,
-        "Preferred": 3,
-        "Nice to have": 2
-    };
-
-    // Reset form
-    const resetForm = () => {
-        setTitle("");
-        setDescription("");
-        setDepartmentId("");
-        setLocation("");
-        setLevel("");
-        setNumOfOpenings(1);
-        setExpYears(0);
-
-        setSelectedSkill("");
-        setImportance("Required");
-        setSkills([]);
-    };
-
-    // Close modal
-    const handleModalClose = () => {
-        resetForm();
-        handleClose();
-    };
-
-    // Populate form when editing
-    useEffect(() => {
-
-        if (show && isEditView && jobDetails) {
-            console.log(jobDetails)
-
-            setTitle(jobDetails.title || "");
-            setDescription(jobDetails.description || "");
-
-            setDepartmentId(
-                String(jobDetails.departmentId ?? "")
-            );
-
-            setLocation(jobDetails.location || "");
-            setLevel(jobDetails.level || "");
-
-            setNumOfOpenings(jobDetails.numOpenings ?? 1);
-            setExpYears(jobDetails.experienceRequired ?? 0);
-
-            // Populate skills from backend
-            if (jobDetails.skills?.length){
-                setSkills(
-                    (jobDetails.skills || [])
-                        .map(skill => ({
-                            name: skill.name,
-                            id: Number(skill.skill_id),
-                            weight: Number(skill.weight),
-                            importance: skill.importance
-                        }))
-                        .sort((a, b) => b.weight - a.weight)
-                );
-            }
-
-        }
-
-        if (show && !isEditView) {
-            resetForm();
-        }
-
-    }, [show, isEditView, jobDetails]);
-
-    // Add skill
     const handleAddSkill = () => {
-        const skill = skillOptions.find(
-            s => String(s.id) === String(selectedSkill)
-        );
+        const skill = skillOptions.find((s) => String(s.id) === String(selectedSkill));
 
         if (!skill) {
             toast.error("Please select a valid skill.");
             return;
         }
 
-        // Prevent duplicates
-        if (skills.some(s => Number(s.id) === Number(skill.id))) {
+        if (skills.some((s) => Number(s.id) === Number(skill.id))) {
             toast.warning("This skill has already been added.");
             return;
         }
 
-        const weight = importanceWeights[importance];
+        const weight = IMPORTANCE_WEIGHTS[importance];
 
-        setSkills(prev => [
-            ...prev,
-            {
-                name: skill.name,
-                id:  Number(skill.id),
-                weight,
-                importance
-            }
-        ].sort((a, b) => b.weight - a.weight));
+        setSkills((prev) =>
+            [
+                ...prev,
+                {
+                    name: skill.name,
+                    id: Number(skill.id),
+                    weight,
+                    importance
+                }
+            ].sort((a, b) => b.weight - a.weight)
+        );
 
         setSelectedSkill("");
         setImportance("Required");
     };
 
-    // Remove skill
     const handleRemoveSkill = (id) => {
-        setSkills(prev =>
-            prev.filter(s => s.id !== id)
-        );
+        setSkills((prev) => prev.filter((s) => s.id !== id));
     };
 
-    // Submit job data
     const handleSubmit = (e) => {
         e.preventDefault();
+
+        const formEl = formRef.current;
+        if (formEl && !formEl.checkValidity()) {
+            if (isEditView && activeTab !== "details") {
+                setActiveTab("details");
+                window.requestAnimationFrame(() => {
+                    formRef.current?.reportValidity();
+                });
+            } else {
+                formEl.reportValidity();
+            }
+            return;
+        }
 
         const jobData = {
             title,
@@ -178,11 +154,10 @@ export default function JobAddViewEditComponent({
             departmentId: Number(departmentId),
             location,
             level,
-            status: "ACTIVE",
+            status: jobDetails?.status || "ACTIVE",
             numOpenings: Number(numOpenings),
             experienceRequired: Number(experienceRequired),
-
-            skillsId: skills.map(skill => ({
+            skillsId: skills.map((skill) => ({
                 name: skill.name,
                 id: Number(skill.id),
                 weight: Number(skill.weight),
@@ -191,15 +166,15 @@ export default function JobAddViewEditComponent({
         };
 
         if (isEditView) {
-            updateJobMutation.mutate({jobId: jobId,jobData: jobData},
+            updateJobMutation.mutate(
+                { jobId: jobId, jobData: jobData },
                 {
                     onSuccess: () => {
                         toast.success("Job updated successfully!");
-                        resetForm();
                         handleClose();
                     },
-                    onError: (error) => {
-                        toast.error(error.message || "Failed to update job.");
+                    onError: (err) => {
+                        toast.error(err.message || "Failed to update job.");
                     }
                 }
             );
@@ -207,64 +182,125 @@ export default function JobAddViewEditComponent({
             createJob.mutate(jobData, {
                 onSuccess: () => {
                     toast.success("Job created successfully!");
-                    resetForm();
                     handleClose();
                 },
-                onError: (error) => {
+                onError: (err) => {
                     toast.error(
-                        error.response?.data?.detail ||
-                        error.message ||
-                        "Failed to create job."
+                        err.response?.data?.detail || err.message || "Failed to create job."
                     );
                 }
             });
         }
     };
 
-    return (
-    <>
-        <Modal
-            show={show}
-            onHide={handleModalClose}
-            size="lg"
-            centered
-        >
-            <Modal.Header closeButton>
-                <Modal.Title className="fw-bold">
-                    {isEditView ? "Edit Job" : "Create Job"}
-                </Modal.Title>
-            </Modal.Header>
+    const handleTabKeyDown = (e, currentIndex) => {
+        let nextIndex = null;
+        if (e.key === "ArrowRight") {
+            nextIndex = (currentIndex + 1) % EDIT_TABS.length;
+        } else if (e.key === "ArrowLeft") {
+            nextIndex = (currentIndex - 1 + EDIT_TABS.length) % EDIT_TABS.length;
+        } else if (e.key === "Home") {
+            nextIndex = 0;
+        } else if (e.key === "End") {
+            nextIndex = EDIT_TABS.length - 1;
+        }
 
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
+        if (nextIndex !== null) {
+            e.preventDefault();
+            const nextTab = EDIT_TABS[nextIndex];
+            setActiveTab(nextTab.id);
+            tabRefs.current[nextIndex]?.focus();
+        }
+    };
+
+    const totalApplicants = jobApplicationsData?.stats?.total ?? 0;
+
+    return (
+        <Form ref={formRef} onSubmit={handleSubmit} noValidate>
+            <Modal.Body>
+                {isEditView && (
+                    <div
+                        role="tablist"
+                        aria-label="Job form sections"
+                        className="job-form-tablist"
+                    >
+                        {EDIT_TABS.map((tab, index) => {
+                            const isSelected = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    ref={(el) => {
+                                        tabRefs.current[index] = el;
+                                    }}
+                                    type="button"
+                                    role="tab"
+                                    id={`job-tab-${tab.id}`}
+                                    aria-selected={isSelected}
+                                    tabIndex={isSelected ? 0 : -1}
+                                    className="job-form-tab"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    onKeyDown={(e) => handleTabKeyDown(e, index)}
+                                >
+                                    <i className={`bi ${tab.icon}`} aria-hidden="true"></i>
+                                    <span>{tab.label}</span>
+                                    {tab.id === "applicants" && (
+                                        <span className="job-form-tab-count">
+                                            {isJobApplicationsLoading ? "…" : totalApplicants}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {/* Job Details Panel (kept mounted to preserve form inputs & validation) */}
+                <div
+                    role={isEditView ? "tabpanel" : undefined}
+                    id={isEditView ? "job-panel-details" : undefined}
+                    aria-labelledby={isEditView ? "job-tab-details" : undefined}
+                    hidden={isEditView && activeTab !== "details"}
+                >
+                    {isEditView && isJobLoading && (
+                        <div className="d-flex align-items-center gap-2 text-muted mb-3">
+                            <Spinner animation="border" size="sm" />
+                            <span>Loading job details...</span>
+                        </div>
+                    )}
+
+                    {isEditView && isJobError && (
+                        <div className="alert alert-danger">
+                            {jobError?.message || "Failed to load job details"}
+                        </div>
+                    )}
 
                     {/* Title */}
-                    <Form.Group>
+                    <Form.Group controlId="jobTitleInput">
                         <Form.Label>Title</Form.Label>
                         <Form.Control
                             type="text"
                             placeholder="Enter title"
                             value={title}
-                            onChange={e => setTitle(e.target.value)}
+                            onChange={(e) => setTitle(e.target.value)}
                             required
                         />
                     </Form.Group>
 
                     {/* Description */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobDescriptionInput">
                         <Form.Label>Description</Form.Label>
                         <Form.Control
                             as="textarea"
                             rows={6}
                             placeholder="Write your job description."
                             value={description}
-                            onChange={e => setDescription(e.target.value)}
+                            onChange={(e) => setDescription(e.target.value)}
                             required
                         />
                     </Form.Group>
 
                     {/* Department */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobDepartmentSelect">
                         <Form.Label>Department</Form.Label>
 
                         {isError ? (
@@ -274,21 +310,16 @@ export default function JobAddViewEditComponent({
                         ) : (
                             <Form.Select
                                 value={departmentId}
-                                onChange={e => setDepartmentId(e.target.value)}
+                                onChange={(e) => setDepartmentId(e.target.value)}
                                 disabled={isLoading}
                                 required
                             >
                                 <option value="">
-                                    {isLoading
-                                        ? "Loading departments..."
-                                        : "Select Department"}
+                                    {isLoading ? "Loading departments..." : "Select Department"}
                                 </option>
 
-                                {departmentList?.map(department => (
-                                    <option
-                                        key={department.id}
-                                        value={department.id}
-                                    >
+                                {departmentList?.map((department) => (
+                                    <option key={department.id} value={department.id}>
                                         {department.name}
                                     </option>
                                 ))}
@@ -297,42 +328,40 @@ export default function JobAddViewEditComponent({
                     </Form.Group>
 
                     {/* Skills */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobSkillsSelect">
                         <Form.Label>Required Skills</Form.Label>
 
                         <div className="d-flex gap-2">
-
-                            {/* Skill dropdown */}
                             <Form.Select
                                 value={selectedSkill}
-                                onChange={e => setSelectedSkill(e.target.value)}
+                                onChange={(e) => setSelectedSkill(e.target.value)}
                                 disabled={isSkillsLoading || isSkillsError}
+                                aria-label="Select skill"
                             >
-                                <option value="">Select Skill</option>
-                                {
-                                    isSkillsLoading ? (
-                                        <p>Loading Skills</p>
-                                    )
-                                    : isSkillsError ?(
-                                        <p>Failed to load skills</p>
-                                    ):(
-                                        skillOptions.map(skill =>(
-                                            <option  value={skill.id} key={skill.id}>{skill.name}</option>
-                                        ))
-                                    )
-                                }
+                                <option value="">
+                                    {isSkillsLoading
+                                        ? "Loading Skills..."
+                                        : isSkillsError
+                                          ? "Failed to load skills"
+                                          : "Select Skill"}
+                                </option>
+                                {!isSkillsLoading &&
+                                    !isSkillsError &&
+                                    skillOptions.map((skill) => (
+                                        <option value={skill.id} key={skill.id}>
+                                            {skill.name}
+                                        </option>
+                                    ))}
                             </Form.Select>
 
-                            {/* Importance dropdown */}
                             <Form.Select
                                 value={importance}
-                                onChange={e => setImportance(e.target.value)}
+                                onChange={(e) => setImportance(e.target.value)}
+                                aria-label="Select skill importance"
                             >
                                 <option value="Required">Required (5)</option>
                                 <option value="Preferred">Preferred (3)</option>
-                                <option value="Nice to have">
-                                    Nice to have (2)
-                                </option>
+                                <option value="Nice to have">Nice to have (2)</option>
                             </Form.Select>
 
                             <Button
@@ -341,53 +370,41 @@ export default function JobAddViewEditComponent({
                                 onClick={handleAddSkill}
                                 disabled={
                                     !selectedSkill ||
-                                    skills.some(
-                                        s => s.id === Number(selectedSkill)
-                                    )
+                                    skills.some((s) => s.id === Number(selectedSkill))
                                 }
                             >
                                 Add
                             </Button>
-
                         </div>
                     </Form.Group>
 
                     {/* Selected skills */}
                     {skills.length > 0 && (
                         <Form.Group className="mt-3">
+                            <Form.Label>Selected Skills ({skills.length})</Form.Label>
 
-                            <Form.Label>
-                                Selected Skills ({skills.length})
-                            </Form.Label>
-
-                            {skills.map(skill => (
+                            {skills.map((skill) => (
                                 <div
                                     key={skill.id}
                                     className="d-flex justify-content-between align-items-center border rounded p-2 mb-2"
                                 >
                                     <div>
-                                        <span className="fw-semibold">
-                                            {skill.name}
-                                        </span>
+                                        <span className="fw-semibold">{skill.name}</span>
 
                                         <Badge
                                             bg={
                                                 skill.importance === "Required"
                                                     ? "success"
                                                     : skill.importance === "Preferred"
-                                                        ? "primary"
-                                                        : "secondary"
+                                                      ? "primary"
+                                                      : "secondary"
                                             }
                                             className="ms-2"
                                         >
                                             {skill.importance}
                                         </Badge>
 
-                                        <Badge
-                                            bg="info"
-                                            text="dark"
-                                            className="ms-2"
-                                        >
+                                        <Badge bg="info" text="dark" className="ms-2">
                                             Weight: {skill.weight}
                                         </Badge>
                                     </div>
@@ -402,29 +419,28 @@ export default function JobAddViewEditComponent({
                                     </Button>
                                 </div>
                             ))}
-
                         </Form.Group>
                     )}
 
                     {/* Location */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobLocationInput">
                         <Form.Label>Location</Form.Label>
                         <Form.Control
                             type="text"
                             placeholder="Enter Location"
                             value={location}
-                            onChange={e => setLocation(e.target.value)}
+                            onChange={(e) => setLocation(e.target.value)}
                             required
                         />
                     </Form.Group>
 
                     {/* Level */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobLevelSelect">
                         <Form.Label>Level</Form.Label>
 
                         <Form.Select
                             value={level}
-                            onChange={e => setLevel(e.target.value)}
+                            onChange={(e) => setLevel(e.target.value)}
                             required
                         >
                             <option value="">Select Level</option>
@@ -436,20 +452,20 @@ export default function JobAddViewEditComponent({
                     </Form.Group>
 
                     {/* Number of openings */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobOpeningsInput">
                         <Form.Label>Number of Openings</Form.Label>
                         <Form.Control
                             type="number"
                             min="1"
                             max="100"
                             value={numOpenings}
-                            onChange={e => setNumOfOpenings(e.target.value)}
+                            onChange={(e) => setNumOfOpenings(e.target.value)}
                             required
                         />
                     </Form.Group>
 
                     {/* Experience */}
-                    <Form.Group className="mt-3">
+                    <Form.Group className="mt-3" controlId="jobExperienceInput">
                         <Form.Label>Experience Required (Years)</Form.Label>
                         <Form.Control
                             type="number"
@@ -457,43 +473,131 @@ export default function JobAddViewEditComponent({
                             max="50"
                             step="0.5"
                             value={experienceRequired}
-                            onChange={e => setExpYears(e.target.value)}
+                            onChange={(e) => setExpYears(e.target.value)}
                             required
                         />
                     </Form.Group>
+                </div>
 
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <Button
-                        variant="secondary"
-                        type="button"
-                        onClick={handleModalClose}
+                {/* Applicants Table Panel */}
+                {isEditView && (
+                    <div
+                        role="tabpanel"
+                        id="job-panel-applicants"
+                        aria-labelledby="job-tab-applicants"
+                        hidden={activeTab !== "applicants"}
                     >
-                        Close
-                    </Button>
+                        <JobApplicantsTablePanel
+                            applications={jobApplicationsData?.applications ?? []}
+                            isLoading={isJobApplicationsLoading}
+                            isError={isJobApplicationsError}
+                            error={jobApplicationsError}
+                        />
+                    </div>
+                )}
 
-                    <Button
-                        variant="success"
-                        type="submit"
-                        disabled={
-                            isLoading ||
-                            isError ||
-                            isJobLoading ||
-                            (isEditView && isJobError) ||
-                            createJob.isPending ||
-                            updateJobMutation.isPending
-                        }
+                {/* Stats Panel (mounted when active so Chart.js measures visible canvas) */}
+                {isEditView && activeTab === "stats" && (
+                    <div
+                        role="tabpanel"
+                        id="job-panel-stats"
+                        aria-labelledby="job-tab-stats"
                     >
-                        {createJob.isPending || updateJobMutation.isPending
-                            ? (isEditView ? "Updating..." : "Creating...")
-                            : (isEditView ? "Update Job" : "Create Job")}
-                    </Button>
-                    
-                </Modal.Footer>
+                        <JobFormStatsPanel
+                            stats={jobApplicationsData?.stats}
+                            isLoading={isJobApplicationsLoading}
+                            isError={isJobApplicationsError}
+                            error={jobApplicationsError}
+                        />
+                    </div>
+                )}
+            </Modal.Body>
 
-            </Form>
+            <Modal.Footer>
+                <Button variant="secondary" type="button" onClick={handleClose}>
+                    Close
+                </Button>
+
+                <Button
+                    variant="success"
+                    type="submit"
+                    disabled={
+                        isLoading ||
+                        isError ||
+                        isJobLoading ||
+                        (isEditView && isJobError) ||
+                        createJob.isPending ||
+                        updateJobMutation.isPending
+                    }
+                >
+                    {createJob.isPending || updateJobMutation.isPending
+                        ? isEditView
+                            ? "Updating..."
+                            : "Creating..."
+                        : isEditView
+                          ? "Update Job"
+                          : "Create Job"}
+                </Button>
+            </Modal.Footer>
+        </Form>
+    );
+}
+
+export default function JobAddViewEditComponent({
+    show,
+    handleClose,
+    isEditView = false,
+    jobId = null
+}) {
+    const {
+        data: jobDetails,
+        isLoading: isJobLoading,
+        isError: isJobError,
+        error: jobError
+    } = useGetJobDetails(isEditView && show ? jobId : null);
+
+    const {
+        data: jobApplicationsData,
+        isLoading: isJobApplicationsLoading,
+        isError: isJobApplicationsError,
+        error: jobApplicationsError
+    } = useGetJobApplications(isEditView && show ? jobId : null);
+
+    const title = isEditView ? jobDetails?.title || "" : "";
+
+    return (
+        <Modal
+            show={show}
+            onHide={handleClose}
+            size={isEditView ? "xl" : "lg"}
+            centered
+        >
+            <Modal.Header closeButton>
+                <Modal.Title className="fw-bold">
+                    {isEditView ? `Edit Job${title ? ` — ${title}` : ""}` : "Create Job"}
+                </Modal.Title>
+            </Modal.Header>
+
+            {show && (
+                <JobModalForm
+                    key={
+                        isEditView
+                            ? `edit-${jobId}-${jobDetails?.id ?? "loading"}`
+                            : "create"
+                    }
+                    isEditView={isEditView}
+                    jobId={jobId}
+                    jobDetails={jobDetails}
+                    isJobLoading={isJobLoading}
+                    isJobError={isJobError}
+                    jobError={jobError}
+                    jobApplicationsData={jobApplicationsData}
+                    isJobApplicationsLoading={isJobApplicationsLoading}
+                    isJobApplicationsError={isJobApplicationsError}
+                    jobApplicationsError={jobApplicationsError}
+                    handleClose={handleClose}
+                />
+            )}
         </Modal>
-    </>
     );
 }
