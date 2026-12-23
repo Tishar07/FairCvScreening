@@ -7,9 +7,11 @@ class CreateApplicantRequest(BaseModel):
     email: str
     phone: str
     jobId: int
-    parsed_text: dict[str, Any]
-    score: float
-    status: str
+    parsed_text: dict[str, Any] = Field(default_factory=dict)
+    score: float = 0.0
+    status: str = "Pending"
+    ai_explanation: Optional[str] = None
+    google_access_token: Optional[str] = None
 
 class UpdateApplicantRequest(BaseModel):
     firstName: str
@@ -17,4 +19,5 @@ class UpdateApplicantRequest(BaseModel):
     email: str
     phone: str
     status: Optional[str] = None
+    score: Optional[float] = None
     parsed_text: dict[str, Any] = Field(default_factory=dict)

@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     JWT_ALGORITHM :str = "HS256"
     N8N_ALIAS_AGENT : str
     N8N_WEBHOOK: str
+    N8N_SCORE_AGENT: str
     GEMINI_API_KEY:str
     CHAT_CV_UPLOAD_DIR: str = "uploads/chat_cvs"
     GOOGLE_DRIVE_ROOT_FOLDER: str = "ThemisCV"

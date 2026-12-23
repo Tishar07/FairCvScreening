@@ -1,21 +1,149 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import json
+from pathlib import Path
+from typing import Any, Optional
+
+import httpx
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
+
 from core.database import get_db
-from services.applicant_services import (
-    create_applicant,
-    update_applicant,
-    get_applicantDetails,
-    list_applications,
-    delete_applicant
-)
-from services.user_service import get_current_user
+from models.Job import Job
 from models.User import User
 from schemas.applicant_schema import (
     CreateApplicantRequest,
-    UpdateApplicantRequest
+    UpdateApplicantRequest,
 )
+from services.applicant_services import (
+    ALREADY_APPLIED_MESSAGE,
+    build_structured_cv,
+    call_n8n_score_agent,
+    create_applicant,
+    delete_applicant,
+    find_recent_application_within_30_days,
+    get_applicantDetails,
+    get_cv_for_user,
+    list_applications,
+    update_applicant,
+)
+from services.geminiOcr_services import SUPPORTED_MIME_TYPES
+from services.google_drive_service import GoogleDriveError, upload_applicant_cv_to_drive
+from services.user_service import get_current_user
 
 router = APIRouter(prefix="/applicants", tags=["Applicants"])
+
+_EXTENSION_MIME_MAP = {
+    ".pdf": "application/pdf",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+}
+
+
+def _resolve_cv_mime_type(upload_file: Any) -> str:
+    raw_type = (getattr(upload_file, "content_type", None) or "").lower().split(";")[0].strip()
+    if raw_type in SUPPORTED_MIME_TYPES:
+        return raw_type
+    suffix = Path(getattr(upload_file, "filename", None) or "").suffix.lower()
+    if suffix in _EXTENSION_MIME_MAP:
+        return _EXTENSION_MIME_MAP[suffix]
+    return raw_type or "application/octet-stream"
+
+
+async def _parse_create_applicant_request(
+    request: Request,
+) -> tuple[CreateApplicantRequest, Any]:
+    content_type = (request.headers.get("content-type") or "").lower()
+    if "multipart/form-data" in content_type:
+        form = await request.form()
+        raw_file = form.get("file")
+        uploaded_file = raw_file if hasattr(raw_file, "read") else None
+
+        if "payload" in form:
+            raw_payload = json.loads(str(form["payload"]))
+            if not isinstance(raw_payload, dict):
+                raise ValueError("Invalid applicant payload.")
+            if form.get("google_access_token") and not raw_payload.get("google_access_token"):
+                raw_payload["google_access_token"] = str(form["google_access_token"])
+            return CreateApplicantRequest.model_validate(raw_payload), uploaded_file
+
+        raw_parsed = form.get("parsed_text")
+        if isinstance(raw_parsed, str):
+            parsed_text = json.loads(raw_parsed) if raw_parsed.strip() else {}
+        elif isinstance(raw_parsed, dict):
+            parsed_text = raw_parsed
+        else:
+            parsed_text = {}
+
+        data_dict: dict[str, Any] = {
+            "firstName": form.get("firstName", ""),
+            "lastName": form.get("lastName", ""),
+            "email": form.get("email", ""),
+            "phone": form.get("phone", ""),
+            "jobId": form.get("jobId"),
+            "parsed_text": parsed_text,
+            "score": form.get("score") if form.get("score") not in (None, "") else 0.0,
+            "status": form.get("status") or "Pending",
+            "ai_explanation": form.get("ai_explanation") or None,
+            "google_access_token": form.get("google_access_token") or None,
+        }
+        return CreateApplicantRequest.model_validate(data_dict), uploaded_file
+
+    body = await request.json()
+    return CreateApplicantRequest.model_validate(body), None
+
+
+def _upload_cv_bytes_best_effort(
+    *,
+    db: Session,
+    current_user: User,
+    cv_id: int,
+    file_bytes: bytes,
+    filename: str | None,
+    mime_type: str,
+    access_token: str | None,
+) -> tuple[dict[str, Any], str]:
+    cv_record = get_cv_for_user(cv_id=cv_id, created_by=current_user.id, db=db)
+    if cv_record is None:
+        return (
+            {
+                "status": "error",
+                "cv_id": cv_id,
+                "detail": "CV record not found for Google Drive upload.",
+            },
+            "TBC",
+        )
+
+    try:
+        drive_result = upload_applicant_cv_to_drive(
+            db=db,
+            user=current_user,
+            cv=cv_record,
+            file_bytes=file_bytes,
+            filename=filename,
+            mime_type=mime_type,
+            access_token=access_token,
+        )
+        return (
+            {
+                "status": "uploaded",
+                "cv_id": cv_id,
+                **drive_result,
+            },
+            cv_record.file_url,
+        )
+    except GoogleDriveError as exc:
+        return (
+            {
+                "status": "auth_required" if exc.status_code == status.HTTP_401_UNAUTHORIZED else "error",
+                "cv_id": cv_id,
+                "detail": exc.message,
+            },
+            cv_record.file_url,
+        )
 
 
 @router.get("/get_applicantDetails/{applicationId}")
@@ -66,12 +194,89 @@ def listApplications(
         )
 
 @router.post("/createApplicant")
-def createApplicant(
-    applicant: CreateApplicantRequest,
+async def createApplicant(
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     try:
+        applicant, uploaded_file = await _parse_create_applicant_request(request)
+    except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid applicant request: {str(exc)}",
+        )
+
+    file_bytes: bytes | None = None
+    filename: str | None = None
+    mime_type = "application/pdf"
+    if uploaded_file is not None:
+        raw_bytes = await uploaded_file.read()
+        if raw_bytes:
+            mime_type = _resolve_cv_mime_type(uploaded_file)
+            if mime_type not in SUPPORTED_MIME_TYPES:
+                raise HTTPException(
+                    status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                    detail=f"Unsupported CV format '{mime_type}'. Supported: {sorted(SUPPORTED_MIME_TYPES)}",
+                )
+            file_bytes = raw_bytes
+            filename = getattr(uploaded_file, "filename", None) or "cv.pdf"
+
+    try:
+        job = (
+            db.query(Job)
+            .filter(
+                Job.id == applicant.jobId,
+                Job.deleted == False,
+            )
+            .first()
+        )
+        if job is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Job not found",
+            )
+
+        recent_application = find_recent_application_within_30_days(
+            email=applicant.email,
+            job_id=applicant.jobId,
+            db=db,
+        )
+        if recent_application is not None:
+            return {
+                "message": ALREADY_APPLIED_MESSAGE,
+                "already_applied": True,
+            }
+
+        structured_cv = build_structured_cv(
+            parsed_text=applicant.parsed_text,
+            firstName=applicant.firstName,
+            lastName=applicant.lastName,
+            email=applicant.email,
+            phone=applicant.phone,
+        )
+        try:
+            score_result = await call_n8n_score_agent(
+                job_id=applicant.jobId,
+                current_log_user_id=current_user.id,
+                structured_cv=structured_cv,
+            )
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"n8n_score_agent workflow error ({exc.response.status_code}): {exc.response.text}",
+            )
+        except httpx.RequestError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Could not reach n8n_score_agent workflow: {str(exc)}",
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=str(exc),
+            )
+
         newApplicantCreated = create_applicant(
             applicant.firstName,
             applicant.lastName,
@@ -80,9 +285,10 @@ def createApplicant(
             current_user.id,
             applicant.jobId,
             applicant.parsed_text,
-            applicant.score,
-            applicant.status,
-            db=db
+            score_result["score"],
+            score_result["status"],
+            ai_explanation=score_result["output"],
+            db=db,
         )
 
         if newApplicantCreated is None:
@@ -94,7 +300,33 @@ def createApplicant(
         if isinstance(newApplicantCreated, dict) and "message" in newApplicantCreated:
             return newApplicantCreated
 
-        return {"message": "Applicant successfully created"}
+        drive_upload: dict[str, Any] | None = None
+        file_url = "TBC"
+        if file_bytes:
+            drive_upload, file_url = _upload_cv_bytes_best_effort(
+                db=db,
+                current_user=current_user,
+                cv_id=newApplicantCreated.cv_id,
+                file_bytes=file_bytes,
+                filename=filename,
+                mime_type=mime_type,
+                access_token=applicant.google_access_token,
+            )
+
+        return {
+            "message": "Applicant successfully created",
+            "application_id": newApplicantCreated.id,
+            "applicant_id": newApplicantCreated.applicant_id,
+            "cv_id": newApplicantCreated.cv_id,
+            "score": newApplicantCreated.score,
+            "status": newApplicantCreated.status,
+            "ai_score": getattr(newApplicantCreated, "ai_score", newApplicantCreated.score),
+            "ai_status": getattr(newApplicantCreated, "ai_status", newApplicantCreated.status),
+            "output": newApplicantCreated.ai_explanation,
+            "ai_explanation": newApplicantCreated.ai_explanation,
+            "file_url": file_url,
+            "drive_upload": drive_upload,
+        }
 
     except HTTPException:
         raise
@@ -102,6 +334,64 @@ def createApplicant(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create applicant"
+        )
+
+
+@router.post("/uploadCvToDrive/{cv_id}")
+async def uploadApplicantCvToDrive(
+    cv_id: int,
+    file: UploadFile = File(...),
+    access_token: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    cv_record = get_cv_for_user(cv_id=cv_id, created_by=current_user.id, db=db)
+    if cv_record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="CV not found",
+        )
+
+    file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+
+    mime_type = _resolve_cv_mime_type(file)
+    if mime_type not in SUPPORTED_MIME_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported CV format '{mime_type}'. Supported: {sorted(SUPPORTED_MIME_TYPES)}",
+        )
+
+    try:
+        result = upload_applicant_cv_to_drive(
+            db=db,
+            user=current_user,
+            cv=cv_record,
+            file_bytes=file_bytes,
+            filename=file.filename or "cv.pdf",
+            mime_type=mime_type,
+            access_token=access_token,
+        )
+        return {
+            "status": "uploaded",
+            "cv_id": cv_record.id,
+            "file_url": cv_record.file_url,
+            **result,
+        }
+    except GoogleDriveError as exc:
+        headers = (
+            {"X-Drive-Auth-Error": "true"}
+            if exc.status_code == status.HTTP_401_UNAUTHORIZED
+            else None
+        )
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.message,
+            headers=headers,
         )
 
 @router.put("/updateApplicant/{applicationId}/{applicantId}")
@@ -113,6 +403,11 @@ def updateApplicant(
     current_user: User = Depends(get_current_user)
 ):
     try:
+        extra_update_kwargs = (
+            {"score": applicant.score}
+            if applicant.score is not None
+            else {}
+        )
         updatedApplicant = update_applicant(
             applicationId=applicationId,
             applicantId=applicantId,
@@ -123,6 +418,7 @@ def updateApplicant(
             parsed_text=applicant.parsed_text,
             created_by=current_user.id,
             status=applicant.status,
+            **extra_update_kwargs,
             db=db
         )
 

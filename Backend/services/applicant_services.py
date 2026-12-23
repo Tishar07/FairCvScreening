@@ -1,13 +1,191 @@
-from sqlalchemy.orm import Session
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+
+import httpx
 from fastapi import Depends
+from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from core.config import settings
 from core.database import get_db
 from models.Applicant import Applicant
 from models.Application import Application
 from models.Cv import Cv
 from models.Job import Job
 from models.User import User
-from typing import Any, Optional
-from sqlalchemy.exc import SQLAlchemyError
+
+APPLICATION_COOLDOWN_DAYS = 30
+ALREADY_APPLIED_MESSAGE = (
+    "Applicant already made application to job specified within the last 30 days"
+)
+
+
+def _normalize_email(email: str | None) -> str:
+    return (email or "").strip().lower()
+
+
+def _normalize_status(value: Any) -> str:
+    cleaned = str(value or "").strip()
+    lowered = cleaned.lower()
+    if lowered == "shortlisted":
+        return "Shortlisted"
+    if lowered == "rejected":
+        return "Rejected"
+    if lowered == "pending":
+        return "Pending"
+    return cleaned or "Pending"
+
+
+def _opt_str(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _str_list(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if item is not None and str(item).strip()]
+
+
+def build_structured_cv(
+    parsed_text: dict[str, Any] | None,
+    firstName: str = "",
+    lastName: str = "",
+    email: str = "",
+    phone: str = "",
+) -> dict[str, Any]:
+    """Normalize applicant/CV data into the StructuredCV schema expected by n8n_score_agent."""
+    source = parsed_text if isinstance(parsed_text, dict) else {}
+    fallback_name = f"{(firstName or '').strip()} {(lastName or '').strip()}".strip()
+
+    work_experience: list[dict[str, Any]] = []
+    raw_work = source.get("work_experience")
+    if isinstance(raw_work, list):
+        for entry in raw_work:
+            if not isinstance(entry, dict):
+                continue
+            work_experience.append(
+                {
+                    "company": _opt_str(entry.get("company")),
+                    "job_title": _opt_str(entry.get("job_title")),
+                    "start_date": _opt_str(entry.get("start_date")),
+                    "end_date": _opt_str(entry.get("end_date")),
+                    "responsibilities": _str_list(entry.get("responsibilities")),
+                }
+            )
+
+    return {
+        "full_name": _opt_str(source.get("full_name")) or (fallback_name or None),
+        "email": _opt_str(source.get("email")) or _opt_str(email),
+        "phone": _opt_str(source.get("phone")) or _opt_str(phone),
+        "summary": _opt_str(source.get("summary")),
+        "education": _str_list(source.get("education")),
+        "work_experience": work_experience,
+        "skills": _str_list(source.get("skills")),
+        "certifications": _str_list(source.get("certifications")),
+        "projects": _str_list(source.get("projects")),
+        "languages": _str_list(source.get("languages")),
+    }
+
+
+def parse_n8n_score_response(data: Any) -> dict[str, Any]:
+    """Extract {output, score, status} from n8n_score_agent response (dict or 1-item list)."""
+    payload = data
+    if isinstance(payload, list):
+        if not payload:
+            raise ValueError("n8n_score_agent returned an empty list.")
+        payload = payload[0]
+
+    if not isinstance(payload, dict):
+        raise ValueError("n8n_score_agent returned an unexpected response format.")
+
+    output = payload.get("output")
+    if output is None:
+        output = ""
+    elif not isinstance(output, str):
+        output = str(output)
+
+    raw_score = payload.get("score")
+    if raw_score is None:
+        raise ValueError("n8n_score_agent response is missing 'score'.")
+    try:
+        score = round(float(raw_score), 1)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"n8n_score_agent returned invalid score '{raw_score}'.") from exc
+
+    status_value = _normalize_status(payload.get("status"))
+    return {
+        "output": output,
+        "score": score,
+        "status": status_value,
+    }
+
+
+async def call_n8n_score_agent(
+    job_id: int,
+    current_log_user_id: int | None,
+    structured_cv: dict[str, Any],
+    messages: str = "",
+) -> dict[str, Any]:
+    """Send StructuredCV and jobId to n8n_score_agent and return parsed evaluation."""
+    payload = {
+        "jobId": job_id,
+        "currentLogUserId": current_log_user_id,
+        "messages": messages,
+        "cv": structured_cv,
+    }
+
+    async with httpx.AsyncClient(timeout=120) as client:
+        response = await client.post(
+            settings.N8N_SCORE_AGENT,
+            json=payload,
+        )
+
+    response.raise_for_status()
+    return parse_n8n_score_response(response.json())
+
+
+def find_recent_application_within_30_days(
+    email: str,
+    job_id: int,
+    db: Session,
+) -> Optional[Application]:
+    """Return the most recent non-deleted application for email + job_id within 30 days, if any."""
+    normalized_email = _normalize_email(email)
+    if not normalized_email:
+        return None
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=APPLICATION_COOLDOWN_DAYS)
+    return (
+        db.query(Application)
+        .join(Applicant, Application.applicant_id == Applicant.id)
+        .join(Job, Job.id == Application.job_id)
+        .filter(
+            func.lower(func.trim(Applicant.email)) == normalized_email,
+            Job.id == job_id,
+            Applicant.deleted == False,
+            Application.deleted == False,
+            Job.deleted == False,
+            Application.created_at >= cutoff,
+        )
+        .order_by(Application.created_at.desc())
+        .first()
+    )
+
+
+def get_cv_for_user(cv_id: int, created_by: int, db: Session) -> Optional[Cv]:
+    return (
+        db.query(Cv)
+        .filter(
+            Cv.id == cv_id,
+            Cv.created_by == created_by,
+            Cv.deleted == False,
+        )
+        .first()
+    )
 
 
 def create_applicant(
@@ -20,45 +198,75 @@ def create_applicant(
     parsed_text:dict[str,Any],
     score: float,
     status:str,
+    ai_explanation: Optional[str] = None,
+    file_url: str = "TBC",
     db:Session=Depends(get_db)
     ):
     try:
-        existingApplicant = (
+        recent_application = find_recent_application_within_30_days(
+            email=email,
+            job_id=jobId,
+            db=db,
+        )
+
+        if recent_application is not None:
+            return {
+                "message": ALREADY_APPLIED_MESSAGE,
+                "already_applied": True,
+            }
+
+        normalized_email = _normalize_email(email)
+        cleaned_email = (email or "").strip()
+
+        existing_applicant = (
             db.query(Applicant)
-            .join(Application, Application.applicant_id == Applicant.id)
-            .join(Job,Job.id == Application.job_id)
             .filter(
-                Applicant.email == email,
-                Job.id == jobId,
+                func.lower(func.trim(Applicant.email)) == normalized_email,
+                Applicant.created_by == created_by,
                 Applicant.deleted == False,
-                Job.deleted == False
             )
             .first()
         )
 
-        if existingApplicant is not None :
-            return {"message":"Applicant already made application to job specified"}
-            
-        newApplicant = Applicant(
-            firstName=firstName, lastName=lastName,
-            email=email, phone=phone,
-            created_by=created_by
-        )
-
-        db.add(newApplicant)
-        db.flush()
+        if existing_applicant is not None:
+            applicant_record = existing_applicant
+            if firstName and firstName.strip():
+                applicant_record.firstName = firstName.strip()
+            if lastName and lastName.strip():
+                applicant_record.lastName = lastName.strip()
+            if phone and phone.strip():
+                applicant_record.phone = phone.strip()
+        else:
+            applicant_record = Applicant(
+                firstName=(firstName or "").strip(),
+                lastName=(lastName or "").strip(),
+                email=cleaned_email,
+                phone=(phone or "").strip(),
+                created_by=created_by,
+            )
+            db.add(applicant_record)
+            db.flush()
 
         newCv = Cv(
-            applicant_id = newApplicant.id, file_url ="TBC",
-            parsed_text=parsed_text, created_by =created_by,
+            applicant_id=applicant_record.id,
+            file_url=file_url or "TBC",
+            parsed_text=parsed_text,
+            created_by=created_by,
         )
         db.add(newCv)
         db.flush()
 
         newApplication = Application(
-            applicant_id = newApplicant.id , job_id =jobId ,
-            cv_id =newCv.id, score= score,
-            status = status , created_by = created_by)
+            applicant_id=applicant_record.id,
+            job_id=jobId,
+            cv_id=newCv.id,
+            score=score,
+            status=status,
+            ai_score=score,
+            ai_status=status,
+            ai_explanation=ai_explanation,
+            created_by=created_by,
+        )
         
         db.add(newApplication)
         db.commit()
@@ -80,6 +288,7 @@ def update_applicant(
     parsed_text: dict[str, Any],
     created_by: int,
     status: Optional[str] = None,
+    score: Optional[float] = None,
     db: Session = Depends(get_db)
 ):
     try:
@@ -116,9 +325,16 @@ def update_applicant(
         applicant.email = email
         applicant.phone = phone
 
-        # Update application status if provided
+        # Preserve original AI status/score before applying human overrides
         if status is not None and status.strip():
+            if getattr(application, "ai_status", None) is None:
+                application.ai_status = getattr(application, "status", None)
             application.status = status.strip()
+
+        if score is not None:
+            if getattr(application, "ai_score", None) is None:
+                application.ai_score = getattr(application, "score", None)
+            application.score = score
 
         # Update CV
         if parsed_text:

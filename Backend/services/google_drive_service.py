@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from core.config import settings
 from models.ChatCV import ChatCV
+from models.Cv import Cv
 from models.User import User
 
 DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
@@ -187,16 +188,17 @@ def resolve_local_pdf_path(file_path: str) -> Path:
     return resolved
 
 
-def upload_pdf_to_drive(
+def upload_file_bytes_to_drive(
     access_token: str,
-    file_path: str,
+    file_bytes: bytes,
+    filename: str,
     folder_id: str,
-    drive_filename: str | None = None,
+    mime_type: str = "application/pdf",
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    resolved_path = resolve_local_pdf_path(file_path)
-    pdf_bytes = resolved_path.read_bytes()
-    target_name = drive_filename or _strip_uuid_prefix(resolved_path.name)
+    """Upload raw file bytes directly to a Google Drive folder via multipart upload."""
+    target_name = Path(filename or "cv.pdf").name or "cv.pdf"
+    resolved_mime = (mime_type or "application/pdf").split(";")[0].strip() or "application/pdf"
 
     boundary = f"themiscv_{uuid.uuid4().hex}"
     metadata = json.dumps({"name": target_name, "parents": [folder_id]}).encode("utf-8")
@@ -205,8 +207,8 @@ def upload_pdf_to_drive(
         "Content-Type: application/json; charset=UTF-8\r\n\r\n"
     ).encode("utf-8") + metadata + (
         f"\r\n--{boundary}\r\n"
-        "Content-Type: application/pdf\r\n\r\n"
-    ).encode("utf-8") + pdf_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        f"Content-Type: {resolved_mime}\r\n\r\n"
+    ).encode("utf-8") + file_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
 
     headers = {
         "Authorization": f"Bearer {access_token}",
@@ -226,6 +228,71 @@ def upload_pdf_to_drive(
 
     _raise_for_drive_response(resp, "file upload")
     return resp.json()
+
+
+def upload_pdf_to_drive(
+    access_token: str,
+    file_path: str,
+    folder_id: str,
+    drive_filename: str | None = None,
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    resolved_path = resolve_local_pdf_path(file_path)
+    pdf_bytes = resolved_path.read_bytes()
+    target_name = drive_filename or _strip_uuid_prefix(resolved_path.name)
+    return upload_file_bytes_to_drive(
+        access_token=access_token,
+        file_bytes=pdf_bytes,
+        filename=target_name,
+        folder_id=folder_id,
+        mime_type="application/pdf",
+        client=client,
+    )
+
+
+def upload_applicant_cv_to_drive(
+    db: Session,
+    user: User,
+    cv: Cv,
+    file_bytes: bytes,
+    filename: str | None = None,
+    mime_type: str = "application/pdf",
+    access_token: str | None = None,
+) -> dict[str, Any]:
+    """Upload an applicant's CV bytes directly to the user's Google Drive folder and update Cv.file_url."""
+    token = (access_token or getattr(user, "google_access_token", None) or "").strip()
+    if not token:
+        raise GoogleDriveError(
+            "Google Drive access token is missing. Please sign in with Google to grant Drive access.",
+            status_code=401,
+        )
+
+    if access_token and access_token != getattr(user, "google_access_token", None):
+        user.google_access_token = token
+        db.commit()
+        db.refresh(user)
+
+    folders = ensure_user_folders(token, user=user, db=db)
+    drive_file = upload_file_bytes_to_drive(
+        access_token=token,
+        file_bytes=file_bytes,
+        filename=filename or "cv.pdf",
+        folder_id=folders["user_folder_id"],
+        mime_type=mime_type,
+    )
+
+    drive_id = drive_file["id"]
+    web_view_link = drive_file.get("webViewLink") or f"https://drive.google.com/file/d/{drive_id}/view"
+    cv.file_url = web_view_link
+    db.commit()
+    db.refresh(cv)
+
+    return {
+        "folder": folders,
+        "drive_file_id": drive_id,
+        "name": drive_file.get("name"),
+        "webViewLink": web_view_link,
+    }
 
 
 def list_user_chat_cvs(db: Session, user_id: int) -> list[ChatCV]:

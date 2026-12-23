@@ -1,11 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createApplicant, updateApplicant } from "../../Services/applicantServices";
+import {
+    createApplicant,
+    updateApplicant,
+    uploadApplicantCvToDrive
+} from "../../Services/applicantServices";
 
 export const useCreateApplicant = () => {
     const client = useQueryClient();
 
     return useMutation({
         mutationFn: createApplicant,
+        onSuccess: () => {
+            client.invalidateQueries({
+                queryKey: ["applications"]
+            });
+        }
+    });
+};
+
+export const useUploadApplicantCvToDrive = () => {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: uploadApplicantCvToDrive,
         onSuccess: () => {
             client.invalidateQueries({
                 queryKey: ["applications"]

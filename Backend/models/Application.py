@@ -1,4 +1,4 @@
-from sqlalchemy import Column,Integer,Float,String,DateTime,ForeignKey,Boolean
+from sqlalchemy import Column,Integer,Float,String,Text,DateTime,ForeignKey,Boolean
 from core.database import Base
 from datetime import datetime, timezone
 
@@ -12,6 +12,9 @@ class Application(Base):
     cv_id =Column(Integer,ForeignKey("cvs.id"),nullable=False)
     score = Column(Float,nullable=False)
     status = Column(String,nullable=False)
+    ai_score = Column(Float, nullable=True)
+    ai_status = Column(String, nullable=True)
+    ai_explanation = Column(Text, nullable=True)
     created_by =Column(Integer,ForeignKey("users.id"),nullable=False)
     created_at =Column(
         DateTime(timezone=True),

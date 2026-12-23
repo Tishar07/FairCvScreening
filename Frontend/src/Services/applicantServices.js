@@ -29,11 +29,44 @@ export const getApplicantDetail = async (applicationId) => {
 
 export const createApplicant = async (applicantData) => {
     try {
-        const response = await api.post("/applicants/createApplicant", applicantData);
+        const { file, ...rest } = applicantData || {};
+        if (file) {
+            const formData = new FormData();
+            formData.append("payload", JSON.stringify(rest));
+            formData.append("file", file);
+            const response = await api.post("/applicants/createApplicant", formData, {
+                headers: {
+                    "Content-Type": "multipart/form-data"
+                }
+            });
+            return response.data;
+        }
+
+        const response = await api.post("/applicants/createApplicant", rest);
         return response.data;
     } catch (error) {
         throw new Error(
             error.response?.data?.detail || "Failed to create applicant"
+        );
+    }
+};
+
+export const uploadApplicantCvToDrive = async ({ cvId, file, accessToken = null }) => {
+    try {
+        const formData = new FormData();
+        formData.append("file", file);
+        if (accessToken) {
+            formData.append("access_token", accessToken);
+        }
+        const response = await api.post(`/applicants/uploadCvToDrive/${cvId}`, formData, {
+            headers: {
+                "Content-Type": "multipart/form-data"
+            }
+        });
+        return response.data;
+    } catch (error) {
+        throw new Error(
+            error.response?.data?.detail || "Failed to upload CV to Google Drive"
         );
     }
 };
