@@ -13,6 +13,9 @@ export const useCreateJob= () =>{
             client.invalidateQueries({
                 queryKey: ['jobStats']
             });
+            client.invalidateQueries({
+                queryKey: ['dashboard']
+            });
         }
     })
 }
@@ -53,6 +56,9 @@ export const useUpdateJob = () => {
             });
             client.invalidateQueries({
                 queryKey: ["jobDetail", variables.jobId]
+            });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
             });
         }
     });

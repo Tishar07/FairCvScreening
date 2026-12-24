@@ -17,6 +17,9 @@ export const useCreateApplicant = () => {
             client.invalidateQueries({
                 queryKey: ["jobApplications"]
             });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
+            });
         }
     });
 };
@@ -51,6 +54,9 @@ export const useUpdateApplicant = () => {
             });
             client.invalidateQueries({
                 queryKey: ["applicantDetail", variables.applicationId]
+            });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
             });
         }
     });

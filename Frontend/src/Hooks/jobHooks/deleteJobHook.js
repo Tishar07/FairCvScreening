@@ -12,6 +12,9 @@ export const useDeleteJob =()=>{
             client.invalidateQueries({
                 queryKey: ["jobStats"]
             });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
+            });
         },
         onError: (error) => {
             console.error("Failed to delete job:", error);

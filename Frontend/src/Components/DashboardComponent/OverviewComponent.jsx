@@ -1,33 +1,9 @@
 import { Card, Row, Col } from "react-bootstrap";
+import { ArrowDownRight, ArrowUpRight } from "react-bootstrap-icons";
 
-const overviewData = [
-    {
-        title: "Total Applicants",
-        value: 120,
-        percentage: "30.5%",
-        color: "#0d6efd"
-    },
-    {
-        title: "Active Job Openings",
-        value: 12,
-        percentage: "30.5%",
-        color: "#00c853"
-    },
-    {
-        title: "Shortlisted",
-        value: 23,
-        percentage: "30.5%",
-        color: "#ffc107"
-    },
-    {
-        title: "Average Match Score",
-        value: 85,
-        percentage: "30.5%",
-        color: "#a855f7"
-    }
-];
+function OverviewCard({ title, value, percentage, sublabel, color }) {
+    const isNegative = String(percentage).startsWith("-");
 
-function OverviewCard({ title, value, percentage, color }) {
     return (
         <Card
             className="h-100 themis-card"
@@ -62,21 +38,69 @@ function OverviewCard({ title, value, percentage, color }) {
                     style={{
                         color: color,
                         fontSize: "0.95rem",
-                        marginBottom: 0
+                        marginBottom: sublabel ? "6px" : 0
                     }}
                 >
-                    <span style={{ marginRight: "6px" }}>↗</span>
+                    <span className="d-inline-flex align-items-center me-1">
+                        {isNegative ? (
+                            <ArrowDownRight size={14} aria-hidden="true" />
+                        ) : (
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                        )}
+                    </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
                         vs last month
                     </span>
                 </Card.Text>
+
+                {sublabel && (
+                    <small style={{ color: "var(--text-muted)" }}>{sublabel}</small>
+                )}
             </Card.Body>
         </Card>
     );
 }
 
-export default function OverviewComponent() {
+export default function OverviewComponent({ overview, isLoading = false }) {
+    const totalApplications = overview?.totalApplications ?? 0;
+    const shortlistedCount = overview?.shortlistedCount ?? 0;
+    const shortlistRate =
+        totalApplications > 0
+            ? ((shortlistedCount / totalApplications) * 100).toFixed(1)
+            : "0.0";
+
+    const overviewData = [
+        {
+            title: "Total Applicants",
+            value: isLoading ? "..." : (overview?.totalApplicants ?? 0),
+            percentage: isLoading ? "..." : (overview?.totalApplicantsChange ?? "0.0%"),
+            sublabel: isLoading ? "" : `${totalApplications} total applications`,
+            color: "#0d6efd"
+        },
+        {
+            title: "Active Job Openings",
+            value: isLoading ? "..." : (overview?.activeJobs ?? 0),
+            percentage: isLoading ? "..." : (overview?.activeJobsChange ?? "0.0%"),
+            sublabel: isLoading ? "" : `${overview?.totalOpenings ?? 0} open positions`,
+            color: "#00c853"
+        },
+        {
+            title: "Shortlisted",
+            value: isLoading ? "..." : shortlistedCount,
+            percentage: isLoading ? "..." : (overview?.shortlistedChange ?? "0.0%"),
+            sublabel: isLoading ? "" : `${shortlistRate}% shortlist rate`,
+            color: "#ffc107"
+        },
+        {
+            title: "Average Match Score",
+            value: isLoading ? "..." : `${overview?.averageMatchScore ?? 0}%`,
+            percentage: isLoading ? "..." : (overview?.averageMatchScoreChange ?? "0.0%"),
+            sublabel: isLoading ? "" : "Across screened CVs",
+            color: "#a855f7"
+        }
+    ];
+
     return (
         <Row className="g-4">
             {overviewData.map((item) => (

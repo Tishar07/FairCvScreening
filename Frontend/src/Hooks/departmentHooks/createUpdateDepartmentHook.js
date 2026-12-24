@@ -15,6 +15,9 @@ export const useCreateDepartment = () => {
             client.invalidateQueries({
                 queryKey: ["departmentList"]
             });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
+            });
         }
     });
 };
@@ -39,6 +42,9 @@ export const useUpdateDepartment = () => {
             });
             client.invalidateQueries({
                 queryKey: ["jobs"]
+            });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
             });
         }
     });

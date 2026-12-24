@@ -1,110 +1,160 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import DataTable from "datatables.net-react";
 import DT from "datatables.net-dt";
+import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 
 import "datatables.net-dt/css/dataTables.dataTables.css";
 import "../../Style/LatestApplicantTableComponent.css";
 
-import { useEffect } from "react";
+import ApplicationAddViewEditComponent from "../ApplicationComponents/ApplicationAddViewEditComponent";
+import ApplicationDeleteModalComponent from "../ApplicationComponents/ApplicationDeleteModalComponent";
+import { useDeleteApplicant } from "../../Hooks/applicantHooks/deleteApplicantHook";
 
+// oxlint-disable-next-line react-hooks/rules-of-hooks
 DataTable.use(DT);
 
-const data = [
-    { id: 1, name: "John Doe", score: 85, status: "Pending" },
-    { id: 2, name: "Jane Smith", score: 72, status: "Pending" },
-    { id: 3, name: "Alex Brown", score: 91, status: "Pending" },
-    { id: 4, name: "Sebra Loni", score: 76, status: "Shortlisted" }
-];
+const escapeHtml = (str) =>
+    String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 
 const statusClassMap = {
-    Shortlisted: "applicant-status-badge--shortlisted",
-    Rejected: "applicant-status-badge--rejected",
-    Pending: "applicant-status-badge--pending"
+    shortlisted: "applicant-status-badge--shortlisted",
+    rejected: "applicant-status-badge--rejected",
+    pending: "applicant-status-badge--pending"
 };
 
-export default function LatestApplicantTableComponent() {
+export default function LatestApplicantTableComponent({
+    latestApplicants = [],
+    isLoading = false
+}) {
+    const tableRef = useRef(null);
+    const wrapperRef = useRef(null);
+
+    const [showModal, setShowModal] = useState(false);
+    const [selectedApplicationId, setSelectedApplicationId] = useState(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [selectedApplicant, setSelectedApplicant] = useState(null);
+
+    const deleteApplicantMutation = useDeleteApplicant();
+
+    const data = useMemo(
+        () =>
+            latestApplicants.map((item) => ({
+                applicationId: item.applicationId,
+                applicantId: item.applicantId,
+                name: item.name || `Applicant #${item.applicantId}`,
+                jobTitle: item.jobTitle || `Job #${item.jobId}`,
+                score: item.score ?? 0,
+                status: item.status || "Pending"
+            })),
+        [latestApplicants]
+    );
+
+    const handleConfirmDelete = async (applicantId) => {
+        try {
+            await deleteApplicantMutation.mutateAsync(applicantId);
+            toast.success("Application deleted successfully!");
+            setShowDeleteModal(false);
+            setSelectedApplicant(null);
+        } catch (err) {
+            toast.error(err?.message || "Failed to delete application.");
+        }
+    };
 
     useEffect(() => {
+        const container = wrapperRef.current;
+        if (!container) return;
 
         const handleClick = (event) => {
             const viewButton = event.target.closest(".view-btn");
-            const deleteButton = event.target.closest(".delete-btn");
-
             if (viewButton) {
-                const applicantId = viewButton.dataset.id;
-                console.log("View applicant:", applicantId);
+                const applicationId = Number(viewButton.dataset.applicationId);
+                setSelectedApplicationId(applicationId);
+                setShowModal(true);
+                return;
             }
 
+            const deleteButton = event.target.closest(".delete-btn");
             if (deleteButton) {
-                const applicantId = deleteButton.dataset.id;
-
-                if (window.confirm("Are you sure you want to delete this applicant?")) {
-                    console.log("Delete applicant:", applicantId);
+                const applicantId = Number(deleteButton.dataset.applicantId);
+                const row = data.find((item) => item.applicantId === applicantId);
+                if (row) {
+                    setSelectedApplicant({
+                        applicantId,
+                        name: row.name
+                    });
+                    setShowDeleteModal(true);
                 }
             }
         };
 
-        document.addEventListener("click", handleClick);
-
+        container.addEventListener("click", handleClick, true);
         return () => {
-            document.removeEventListener("click", handleClick);
+            container.removeEventListener("click", handleClick, true);
         };
+    }, [data]);
 
-    }, []);
+    useEffect(() => {
+        const table = tableRef.current?.dt();
+        if (table) {
+            table.clear();
+            table.rows.add(data);
+            table.draw();
+        }
+    }, [data]);
 
     const columns = [
         {
             data: "name",
-            width: "40%",
-            className: "text-start"
+            width: "28%",
+            className: "text-start",
+            render: (value, type) => (type === "display" ? escapeHtml(value) : value)
+        },
+        {
+            data: "jobTitle",
+            width: "25%",
+            className: "text-start",
+            render: (value, type) => (type === "display" ? escapeHtml(value) : value)
         },
         {
             data: "score",
-            width: "15%",
+            width: "14%",
             className: "text-start",
             render: (value, type) => {
-
                 if (type !== "display") return value;
-
-                return `
-                    <span class="applicant-score-badge">
-                        ${value}%
-                    </span>
-                `;
+                return `<span class="applicant-score-badge">${escapeHtml(value)}%</span>`;
             }
         },
         {
             data: "status",
-            width: "20%",
+            width: "15%",
             className: "text-start",
             render: (value, type) => {
-
                 if (type !== "display") return value;
-
-                const statusClass = statusClassMap[value] || "applicant-status-badge--default";
-
-                return `
-                    <span class="applicant-status-badge ${statusClass}">
-                        ${value}
-                    </span>
-                `;
+                const key = String(value || "").toLowerCase();
+                const statusClass = statusClassMap[key] || "applicant-status-badge--default";
+                return `<span class="applicant-status-badge ${statusClass}">${escapeHtml(value)}</span>`;
             }
         },
         {
-            data: "id",
-            width: "25%",
+            data: "applicationId",
+            width: "18%",
             className: "text-start",
             orderable: false,
             searchable: false,
-            render: (id, type) => {
-
-                if (type !== "display") return id;
-
+            render: (_id, type, row) => {
+                if (type !== "display") return row.applicationId;
                 return `
                     <div class="applicant-actions-group">
                         <button
                             type="button"
                             class="view-btn applicant-action-btn applicant-action-btn--view"
-                            data-id="${id}"
+                            data-application-id="${escapeHtml(row.applicationId)}"
                         >
                             View
                         </button>
@@ -112,7 +162,7 @@ export default function LatestApplicantTableComponent() {
                         <button
                             type="button"
                             class="delete-btn applicant-action-btn applicant-action-btn--delete"
-                            data-id="${id}"
+                            data-applicant-id="${escapeHtml(row.applicantId)}"
                         >
                             Delete
                         </button>
@@ -132,8 +182,6 @@ export default function LatestApplicantTableComponent() {
                 overflow: "hidden"
             }}
         >
-
-            {/* Header */}
             <div
                 style={{
                     display: "flex",
@@ -157,37 +205,73 @@ export default function LatestApplicantTableComponent() {
                         Recently screened candidates
                     </small>
                 </div>
-            </div>
 
-            {/* DataTable */}
-            <div style={{ width: "100%", overflowX: "auto" }}>
-
-                <DataTable
-                    data={data}
-                    columns={columns}
-                    options={{
-                        paging: false,
-                        searching: false,
-                        ordering: true,
-                        info: false,
-                        autoWidth: false,
-                        scrollX: false,
-                        order: [[1, "desc"]]
-                    }}
-                    className="display faircv-table"
+                <Link
+                    to="/ManageApplications"
+                    className="btn btn-sm btn-outline-primary"
                 >
-                    <thead>
-                        <tr>
-                            <th>Applicant</th>
-                            <th>Match Score</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                </DataTable>
-
+                    View All Applications
+                </Link>
             </div>
 
+            {isLoading ? (
+                <div className="py-4 text-center" style={{ color: "var(--text-muted)" }}>
+                    Loading latest applicants...
+                </div>
+            ) : (
+                <div ref={wrapperRef} style={{ width: "100%", overflowX: "auto" }}>
+                    <DataTable
+                        ref={tableRef}
+                        data={data}
+                        columns={columns}
+                        options={{
+                            paging: false,
+                            searching: false,
+                            ordering: true,
+                            info: false,
+                            autoWidth: false,
+                            scrollX: false,
+                            order: [],
+                            language: {
+                                emptyTable: "No screened applicants yet."
+                            }
+                        }}
+                        className="display faircv-table"
+                    >
+                        <thead>
+                            <tr>
+                                <th>Applicant</th>
+                                <th>Job Applied</th>
+                                <th>Match Score</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                    </DataTable>
+                </div>
+            )}
+
+            <ApplicationAddViewEditComponent
+                show={showModal}
+                handleClose={() => {
+                    setShowModal(false);
+                    setSelectedApplicationId(null);
+                }}
+                isEditView={true}
+                applicationId={selectedApplicationId}
+            />
+
+            <ApplicationDeleteModalComponent
+                applicantId={selectedApplicant?.applicantId}
+                applicantName={selectedApplicant?.name}
+                show={showDeleteModal}
+                onHide={() => {
+                    setShowDeleteModal(false);
+                    setSelectedApplicant(null);
+                }}
+                onDelete={handleConfirmDelete}
+                isDeleting={deleteApplicantMutation.isPending}
+            />
         </div>
     );
 }

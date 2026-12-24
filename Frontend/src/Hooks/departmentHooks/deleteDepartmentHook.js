@@ -15,6 +15,9 @@ export const useDeleteDepartment = () => {
             client.invalidateQueries({
                 queryKey: ["departmentList"]
             });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
+            });
         },
         onError: (error) => {
             console.error("Failed to delete department:", error);

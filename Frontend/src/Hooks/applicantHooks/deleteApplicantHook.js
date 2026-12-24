@@ -13,6 +13,9 @@ export const useDeleteApplicant = () => {
             client.invalidateQueries({
                 queryKey: ["jobApplications"]
             });
+            client.invalidateQueries({
+                queryKey: ["dashboard"]
+            });
         },
         onError: (error) => {
             console.error("Failed to delete applicant:", error);

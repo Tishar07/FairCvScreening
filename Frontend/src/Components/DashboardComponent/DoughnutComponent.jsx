@@ -1,96 +1,112 @@
+import { useMemo } from "react";
 import {
-  Chart as ChartJS,
-  ArcElement,
-  Tooltip,
-  Legend,
-  Title
+    Chart as ChartJS,
+    ArcElement,
+    Tooltip,
+    Legend,
+    Title
 } from "chart.js";
-
 import { Doughnut } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
 
-ChartJS.register(
-  ArcElement,
-  Tooltip,
-  Legend,
-  Title
-);
+ChartJS.register(ArcElement, Tooltip, Legend, Title);
 
-export default function DoughnutComponent() {
-  const { chartColors } = useTheme();
+export default function DoughnutComponent({ screeningStatus, isLoading = false }) {
+    const { chartColors } = useTheme();
 
-  const data = {
-    labels: ["Shortlisted", "Rejected", "Pending"],
+    const shortlisted = screeningStatus?.shortlisted ?? 0;
+    const rejected = screeningStatus?.rejected ?? 0;
+    const pending = screeningStatus?.pending ?? 0;
+    const total = screeningStatus?.total ?? shortlisted + rejected + pending;
 
-    datasets: [
-      {
-        label: "Cvs",
-        data: [45, 60, 20],
+    const data = useMemo(
+        () => ({
+            labels: ["Shortlisted", "Rejected", "Pending"],
+            datasets: [
+                {
+                    label: "Applications",
+                    data: [shortlisted, rejected, pending],
+                    backgroundColor: ["#22C55E", "#EF4444", "#FACC15"],
+                    borderColor: chartColors.doughnutBorder,
+                    borderWidth: 2,
+                    hoverOffset: 8,
+                    borderRadius: 5,
+                    spacing: 3
+                }
+            ]
+        }),
+        [shortlisted, rejected, pending, chartColors.doughnutBorder]
+    );
 
-        backgroundColor: [
-          "#22C55E",
-          "#EF4444",
-          "#FACC15"
-        ],
+    const options = useMemo(
+        () => ({
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "70%",
+            plugins: {
+                title: {
+                    display: true,
+                    text: "Screening Status",
+                    color: chartColors.title,
+                    font: {
+                        size: 18,
+                        weight: "600"
+                    },
+                    padding: {
+                        bottom: 18
+                    }
+                },
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: chartColors.text,
+                        padding: 18,
+                        usePointStyle: true,
+                        pointStyle: "circle",
+                        boxWidth: 8,
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: chartColors.tooltipBg,
+                    titleColor: chartColors.tooltipTitle,
+                    bodyColor: chartColors.tooltipBody,
+                    borderColor: chartColors.tooltipBorder,
+                    borderWidth: 1,
+                    padding: 12,
+                    cornerRadius: 8,
+                    displayColors: true,
+                    callbacks: {
+                        label: (context) => {
+                            const value = Number(context.raw ?? 0);
+                            const pct = total > 0 ? ((value / total) * 100).toFixed(1) : "0.0";
+                            return ` ${context.label}: ${value} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }),
+        [chartColors, total]
+    );
 
-        borderColor: chartColors.doughnutBorder,
-        borderWidth: 2,
-        hoverOffset: 8,
-        borderRadius: 5,
-        spacing: 3
-      }
-    ]
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: "72%",
-
-    plugins: {
-      title: {
-        display: true,
-        text: "Screening Status",
-        color: chartColors.title,
-        font: {
-          size: 18,
-          weight: "600"
-        },
-        padding: {
-          bottom: 24
-        }
-      },
-
-      legend: {
-        position: "bottom",
-        labels: {
-          color: chartColors.text,
-          padding: 20,
-          usePointStyle: true,
-          pointStyle: "circle",
-          boxWidth: 8,
-          font: {
-            size: 12
-          }
-        }
-      },
-
-      tooltip: {
-        backgroundColor: chartColors.tooltipBg,
-        titleColor: chartColors.tooltipTitle,
-        bodyColor: chartColors.tooltipBody,
-        borderColor: chartColors.tooltipBorder,
-        borderWidth: 1,
-        padding: 12,
-        cornerRadius: 8,
-        displayColors: true
-      }
-    }
-  };
-
-  return (
-    <div className="themis-chart-card">
-      <Doughnut data={data} options={options} />
-    </div>
-  );
+    return (
+        <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
+            {isLoading ? (
+                <div className="m-auto" style={{ color: "var(--text-muted)" }}>
+                    Loading screening status...
+                </div>
+            ) : total === 0 ? (
+                <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
+                    <i className="bi bi-pie-chart fs-3 d-block mb-2" aria-hidden="true"></i>
+                    No screened applications yet.
+                </div>
+            ) : (
+                <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>
+                    <Doughnut data={data} options={options} />
+                </div>
+            )}
+        </div>
+    );
 }
