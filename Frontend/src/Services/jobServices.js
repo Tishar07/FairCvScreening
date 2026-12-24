@@ -15,6 +15,7 @@ export const fetchJobs = async () => {
                 level: "",
                 numOpenings: 0,
                 experienceRequired: 0,
+                education: "",
                 department: "",
                 status: "NO_RESULTS"
             }
@@ -42,6 +43,17 @@ export const createJob = async (jobData) =>{
         return response.data
     }catch(error){
         throw new Error(error.response?.data?.detail || "Failed to create job");
+    }
+};
+
+export const parseJobText = async (text) => {
+    try {
+        const response = await api.post("/jobs/parseJobText", { text });
+        return response.data;
+    } catch (error) {
+        throw new Error(
+            error.response?.data?.detail || "Failed to extract job details from text"
+        );
     }
 };
 

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, status
 from sqlalchemy import case, func
 from sqlalchemy.exc import SQLAlchemyError
@@ -80,64 +80,52 @@ def get_department_stats(created_by: int, db: Session):
 
         now = datetime.now(timezone.utc)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
 
-        total_current_month = (
-            db.query(func.count(Department.id))
-            .filter(*base_filter, Department.created_at >= month_start)
-            .scalar()
-            or 0
+        prev_active_dept_subquery = (
+            db.query(Job.departmentId)
+            .filter(
+                Job.created_by == created_by,
+                Job.deleted == False,
+                func.upper(Job.status) == "ACTIVE",
+                Job.created_at < month_start,
+            )
+            .distinct()
         )
+
+        prev_used_dept_subquery = (
+            db.query(Job.departmentId)
+            .filter(
+                Job.created_by == created_by,
+                Job.deleted == False,
+                Job.created_at < month_start,
+            )
+            .distinct()
+        )
+
         total_prev_month = (
             db.query(func.count(Department.id))
-            .filter(
-                *base_filter,
-                Department.created_at >= prev_month_start,
-                Department.created_at < month_start,
-            )
+            .filter(*base_filter, Department.created_at < month_start)
             .scalar()
             or 0
         )
 
-        active_current_month = (
-            db.query(func.count(Department.id))
-            .filter(
-                *base_filter,
-                Department.id.in_(active_dept_subquery),
-                Department.created_at >= month_start,
-            )
-            .scalar()
-            or 0
-        )
         active_prev_month = (
             db.query(func.count(Department.id))
             .filter(
                 *base_filter,
-                Department.id.in_(active_dept_subquery),
-                Department.created_at >= prev_month_start,
                 Department.created_at < month_start,
+                Department.id.in_(prev_active_dept_subquery),
             )
             .scalar()
             or 0
         )
 
-        unused_current_month = (
-            db.query(func.count(Department.id))
-            .filter(
-                *base_filter,
-                ~Department.id.in_(used_dept_subquery),
-                Department.created_at >= month_start,
-            )
-            .scalar()
-            or 0
-        )
         unused_prev_month = (
             db.query(func.count(Department.id))
             .filter(
                 *base_filter,
-                ~Department.id.in_(used_dept_subquery),
-                Department.created_at >= prev_month_start,
                 Department.created_at < month_start,
+                ~Department.id.in_(prev_used_dept_subquery),
             )
             .scalar()
             or 0
@@ -147,9 +135,9 @@ def get_department_stats(created_by: int, db: Session):
             "totalDepartments": total_departments,
             "activeDepartments": active_departments,
             "unusedDepartments": unused_departments,
-            "totalDepartmentsChange": _calculate_monthly_change(total_current_month, total_prev_month),
-            "activeDepartmentsChange": _calculate_monthly_change(active_current_month, active_prev_month),
-            "unusedDepartmentsChange": _calculate_monthly_change(unused_current_month, unused_prev_month),
+            "totalDepartmentsChange": _calculate_monthly_change(total_departments, total_prev_month),
+            "activeDepartmentsChange": _calculate_monthly_change(active_departments, active_prev_month),
+            "unusedDepartmentsChange": _calculate_monthly_change(unused_departments, unused_prev_month),
         }
 
     except SQLAlchemyError:

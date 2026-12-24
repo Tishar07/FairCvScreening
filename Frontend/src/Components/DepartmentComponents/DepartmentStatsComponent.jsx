@@ -1,4 +1,5 @@
 import { Card, Row, Col } from "react-bootstrap";
+import { ArrowDownRight, ArrowUpRight } from "react-bootstrap-icons";
 import { useGetDepartmentStats } from "../../Hooks/departmentHooks/useDepartments";
 
 function DepartmentStats({ title, value, percentage, color }) {
@@ -41,8 +42,12 @@ function DepartmentStats({ title, value, percentage, color }) {
                         marginBottom: 0
                     }}
                 >
-                    <span style={{ marginRight: "6px" }}>
-                        {isNegative ? "↘" : "↗"}
+                    <span className="d-inline-flex align-items-center me-1">
+                        {isNegative ? (
+                            <ArrowDownRight size={14} aria-hidden="true" />
+                        ) : (
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                        )}
                     </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>

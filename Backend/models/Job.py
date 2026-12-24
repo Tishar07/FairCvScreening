@@ -12,6 +12,7 @@ class Job(Base):
     level =Column(String,nullable=False)
     numOpenings =Column(Integer,nullable=False)
     experienceRequired = Column(Float)
+    education = Column(String, nullable=True)
     departmentId = Column(Integer,ForeignKey("departments.id"),nullable=False)
     status =Column(String,nullable=False)
     created_by =Column(Integer,ForeignKey("users.id"),nullable=False)

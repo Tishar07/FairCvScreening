@@ -11,7 +11,11 @@ import {
     useGetJobDetails,
     useGetJobSkill
 } from "../../Hooks/jobHooks/useJobs";
-import { useCreateJob, useUpdateJob } from "../../Hooks/jobHooks/createUpdateJobHook";
+import {
+    useCreateJob,
+    useParseJobText,
+    useUpdateJob
+} from "../../Hooks/jobHooks/createUpdateJobHook";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "../../Style/JobAddViewEditComponent.css";
@@ -30,6 +34,13 @@ const IMPORTANCE_WEIGHTS = {
     "Nice to have": 2
 };
 
+const normalizeImportance = (value) => {
+    const cleaned = String(value ?? "").trim().toLowerCase();
+    if (cleaned === "preferred") return "Preferred";
+    if (cleaned === "nice to have") return "Nice to have";
+    return "Required";
+};
+
 function JobModalForm({
     isEditView,
     jobId,
@@ -45,10 +56,14 @@ function JobModalForm({
 }) {
     const updateJobMutation = useUpdateJob();
     const createJob = useCreateJob();
+    const parseJobTextMutation = useParseJobText();
     const formRef = useRef(null);
     const tabRefs = useRef([]);
 
     const [activeTab, setActiveTab] = useState("details");
+    const [pastedJobText, setPastedJobText] = useState("");
+    const [showAiPasteBox, setShowAiPasteBox] = useState(() => !isEditView);
+    const [createdAiSkills, setCreatedAiSkills] = useState([]);
 
     const {
         data: skillsData,
@@ -81,18 +96,24 @@ function JobModalForm({
     const [experienceRequired, setExpYears] = useState(() =>
         isEditView ? (jobDetails?.experienceRequired ?? 0) : 0
     );
+    const [education, setEducation] = useState(() =>
+        isEditView ? jobDetails?.education || "" : ""
+    );
 
     const [selectedSkill, setSelectedSkill] = useState("");
     const [importance, setImportance] = useState("Required");
     const [skills, setSkills] = useState(() =>
         isEditView && jobDetails?.skills
             ? jobDetails.skills
-                  .map((skill) => ({
-                      name: skill.name,
-                      id: Number(skill.skill_id),
-                      weight: Number(skill.weight),
-                      importance: skill.importance
-                  }))
+                  .map((skill) => {
+                      const normalizedImp = normalizeImportance(skill.importance);
+                      return {
+                          name: skill.name,
+                          id: Number(skill.skill_id),
+                          weight: IMPORTANCE_WEIGHTS[normalizedImp],
+                          importance: normalizedImp
+                      };
+                  })
                   .sort((a, b) => b.weight - a.weight)
             : []
     );
@@ -110,7 +131,8 @@ function JobModalForm({
             return;
         }
 
-        const weight = IMPORTANCE_WEIGHTS[importance];
+        const normalizedImp = normalizeImportance(importance);
+        const weight = IMPORTANCE_WEIGHTS[normalizedImp];
 
         setSkills((prev) =>
             [
@@ -119,7 +141,7 @@ function JobModalForm({
                     name: skill.name,
                     id: Number(skill.id),
                     weight,
-                    importance
+                    importance: normalizedImp
                 }
             ].sort((a, b) => b.weight - a.weight)
         );
@@ -128,8 +150,95 @@ function JobModalForm({
         setImportance("Required");
     };
 
+    const handleSkillImportanceChange = (id, nextImportance) => {
+        const normalizedImp = normalizeImportance(nextImportance);
+        const nextWeight = IMPORTANCE_WEIGHTS[normalizedImp];
+
+        setSkills((prev) =>
+            prev.map((skill) =>
+                skill.id === id
+                    ? { ...skill, importance: normalizedImp, weight: nextWeight }
+                    : skill
+            )
+        );
+    };
+
     const handleRemoveSkill = (id) => {
         setSkills((prev) => prev.filter((s) => s.id !== id));
+    };
+
+    const handleParseJobText = () => {
+        if (!pastedJobText.trim()) {
+            toast.warning("Please paste a job posting before extracting.");
+            return;
+        }
+
+        parseJobTextMutation.mutate(pastedJobText, {
+            onSuccess: (parsed) => {
+                if (parsed?.title) setTitle(parsed.title);
+                if (parsed?.description) setDescription(parsed.description);
+                if (parsed?.departmentId != null) {
+                    setDepartmentId(String(parsed.departmentId));
+                }
+                if (parsed?.location) setLocation(parsed.location);
+                if (parsed?.level) setLevel(parsed.level);
+                if (parsed?.numOpenings != null) {
+                    setNumOfOpenings(parsed.numOpenings);
+                }
+                if (parsed?.experienceRequired != null) {
+                    setExpYears(parsed.experienceRequired);
+                }
+                if (parsed?.education) setEducation(parsed.education);
+
+                if (Array.isArray(parsed?.skills) && parsed.skills.length > 0) {
+                    const deduped = new Map();
+                    for (const skill of parsed.skills) {
+                        const skillId = Number(skill.id);
+                        if (!skillId || deduped.has(skillId)) continue;
+                        const normalizedImp = normalizeImportance(skill.importance);
+                        deduped.set(skillId, {
+                            name: skill.name,
+                            id: skillId,
+                            weight: IMPORTANCE_WEIGHTS[normalizedImp],
+                            importance: normalizedImp
+                        });
+                    }
+                    setSkills(
+                        Array.from(deduped.values()).sort(
+                            (a, b) => b.weight - a.weight
+                        )
+                    );
+                }
+
+                const createdList = Array.isArray(parsed?.createdSkills)
+                    ? parsed.createdSkills
+                    : [];
+                setCreatedAiSkills(createdList);
+
+                if (createdList.length > 0) {
+                    toast.success(
+                        `Job details filled! Created ${createdList.length} new skill(s): ${createdList.join(", ")}`
+                    );
+                } else {
+                    toast.success("Job details extracted and filled!");
+                }
+
+                if (parsed?.departmentName && parsed?.departmentId == null) {
+                    toast.info(
+                        `Detected department "${parsed.departmentName}" — please select a matching department.`
+                    );
+                }
+
+                if (Array.isArray(parsed?.skippedSkills) && parsed.skippedSkills.length > 0) {
+                    toast.warning(
+                        `Skipped reserved skill(s): ${parsed.skippedSkills.join(", ")}`
+                    );
+                }
+            },
+            onError: (err) => {
+                toast.error(err.message || "Failed to extract job details from text.");
+            }
+        });
     };
 
     const handleSubmit = (e) => {
@@ -157,12 +266,16 @@ function JobModalForm({
             status: jobDetails?.status || "ACTIVE",
             numOpenings: Number(numOpenings),
             experienceRequired: Number(experienceRequired),
-            skillsId: skills.map((skill) => ({
-                name: skill.name,
-                id: Number(skill.id),
-                weight: Number(skill.weight),
-                importance: skill.importance
-            }))
+            education: education.trim() || null,
+            skillsId: skills.map((skill) => {
+                const normalizedImp = normalizeImportance(skill.importance);
+                return {
+                    name: skill.name,
+                    id: Number(skill.id),
+                    weight: IMPORTANCE_WEIGHTS[normalizedImp],
+                    importance: normalizedImp
+                };
+            })
         };
 
         if (isEditView) {
@@ -274,6 +387,105 @@ function JobModalForm({
                         </div>
                     )}
 
+                    {/* AI Paste-to-Fill */}
+                    <div className="job-ai-paste-card">
+                        <div className="job-ai-paste-header">
+                            <div className="job-ai-paste-title">
+                                <i className="bi bi-stars" aria-hidden="true"></i>
+                                <span>AI Job Auto-Fill</span>
+                            </div>
+                            <Button
+                                variant="outline-secondary"
+                                size="sm"
+                                type="button"
+                                aria-expanded={showAiPasteBox}
+                                onClick={() => setShowAiPasteBox((prev) => !prev)}
+                            >
+                                {showAiPasteBox ? "Hide" : "Paste Job Text"}
+                            </Button>
+                        </div>
+
+                        {showAiPasteBox && (
+                            <div className="mt-2">
+                                <Form.Group controlId="jobAiPasteInput">
+                                    <Form.Label className="small text-muted mb-1">
+                                        Paste raw job text and let Gemini 2.5 Flash Lite fill job details and create any missing skills.
+                                    </Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={4}
+                                        placeholder="Paste job posting text here..."
+                                        value={pastedJobText}
+                                        onChange={(e) => setPastedJobText(e.target.value)}
+                                        disabled={parseJobTextMutation.isPending}
+                                    />
+                                </Form.Group>
+
+                                <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
+                                        type="button"
+                                        onClick={handleParseJobText}
+                                        disabled={
+                                            !pastedJobText.trim() ||
+                                            parseJobTextMutation.isPending
+                                        }
+                                    >
+                                        {parseJobTextMutation.isPending ? (
+                                            <>
+                                                <Spinner
+                                                    animation="border"
+                                                    size="sm"
+                                                    className="me-2"
+                                                />
+                                                Extracting...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <i
+                                                    className="bi bi-magic me-1"
+                                                    aria-hidden="true"
+                                                ></i>
+                                                Auto-Fill Job Details
+                                            </>
+                                        )}
+                                    </Button>
+
+                                    {pastedJobText && (
+                                        <Button
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            type="button"
+                                            disabled={parseJobTextMutation.isPending}
+                                            onClick={() => {
+                                                setPastedJobText("");
+                                                setCreatedAiSkills([]);
+                                            }}
+                                        >
+                                            Clear
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {createdAiSkills.length > 0 && (
+                                    <div className="mt-2 small text-success">
+                                        Created new skill(s):{" "}
+                                        {createdAiSkills.map((skillName) => (
+                                            <Badge
+                                                key={skillName}
+                                                bg="success"
+                                                className="me-1"
+                                            >
+                                                {skillName}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
                     {/* Title */}
                     <Form.Group controlId="jobTitleInput">
                         <Form.Label>Title</Form.Label>
@@ -331,8 +543,9 @@ function JobModalForm({
                     <Form.Group className="mt-3" controlId="jobSkillsSelect">
                         <Form.Label>Required Skills</Form.Label>
 
-                        <div className="d-flex gap-2">
+                        <div className="job-skill-add-row">
                             <Form.Select
+                                className="job-skill-select"
                                 value={selectedSkill}
                                 onChange={(e) => setSelectedSkill(e.target.value)}
                                 disabled={isSkillsLoading || isSkillsError}
@@ -355,6 +568,7 @@ function JobModalForm({
                             </Form.Select>
 
                             <Form.Select
+                                className="job-skill-importance"
                                 value={importance}
                                 onChange={(e) => setImportance(e.target.value)}
                                 aria-label="Select skill importance"
@@ -381,14 +595,16 @@ function JobModalForm({
                     {/* Selected skills */}
                     {skills.length > 0 && (
                         <Form.Group className="mt-3">
-                            <Form.Label>Selected Skills ({skills.length})</Form.Label>
+                            <Form.Label>
+                                Selected Skills ({skills.length})
+                            </Form.Label>
 
                             {skills.map((skill) => (
                                 <div
                                     key={skill.id}
-                                    className="d-flex justify-content-between align-items-center border rounded p-2 mb-2"
+                                    className="job-skill-item border rounded p-2 mb-2"
                                 >
-                                    <div>
+                                    <div className="d-flex flex-wrap align-items-center gap-2">
                                         <span className="fw-semibold">{skill.name}</span>
 
                                         <Badge
@@ -399,24 +615,44 @@ function JobModalForm({
                                                       ? "primary"
                                                       : "secondary"
                                             }
-                                            className="ms-2"
                                         >
                                             {skill.importance}
                                         </Badge>
 
-                                        <Badge bg="info" text="dark" className="ms-2">
+                                        <Badge bg="info" text="dark">
                                             Weight: {skill.weight}
                                         </Badge>
                                     </div>
 
-                                    <Button
-                                        variant="outline-danger"
-                                        size="sm"
-                                        type="button"
-                                        onClick={() => handleRemoveSkill(skill.id)}
-                                    >
-                                        Remove
-                                    </Button>
+                                    <div className="job-skill-controls">
+                                        <Form.Select
+                                            size="sm"
+                                            className="job-skill-row-importance"
+                                            aria-label={`Importance for ${skill.name}`}
+                                            value={skill.importance}
+                                            onChange={(e) =>
+                                                handleSkillImportanceChange(
+                                                    skill.id,
+                                                    e.target.value
+                                                )
+                                            }
+                                        >
+                                            <option value="Required">Required (5)</option>
+                                            <option value="Preferred">Preferred (3)</option>
+                                            <option value="Nice to have">
+                                                Nice to have (2)
+                                            </option>
+                                        </Form.Select>
+
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            type="button"
+                                            onClick={() => handleRemoveSkill(skill.id)}
+                                        >
+                                            Remove
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                         </Form.Group>
@@ -476,6 +712,26 @@ function JobModalForm({
                             onChange={(e) => setExpYears(e.target.value)}
                             required
                         />
+                    </Form.Group>
+
+                    {/* Education */}
+                    <Form.Group className="mt-3" controlId="jobEducationInput">
+                        <Form.Label>Education</Form.Label>
+                        <Form.Control
+                            type="text"
+                            list="job-education-options"
+                            placeholder="e.g., Bachelor's Degree in Computer Science"
+                            value={education}
+                            onChange={(e) => setEducation(e.target.value)}
+                        />
+                        <datalist id="job-education-options">
+                            <option value="High School / GED" />
+                            <option value="Associate's Degree" />
+                            <option value="Bachelor's Degree" />
+                            <option value="Master's Degree" />
+                            <option value="PhD / Doctorate" />
+                            <option value="No Formal Requirement" />
+                        </datalist>
                     </Form.Group>
                 </div>
 

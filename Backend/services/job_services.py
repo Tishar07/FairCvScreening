@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from models.Skill import Skill
 from sqlalchemy import func
 from schemas.job_skill_schema import SkillJobSchema
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 def _calculate_monthly_change(current_count: int, previous_count: int) -> str:
     if previous_count == 0:
@@ -45,63 +45,30 @@ def get_job_stats(created_by: int, db: Session):
 
         now = datetime.now(timezone.utc)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
 
-        total_current_month = (
-            db.query(func.count(Job.id))
-            .filter(*base_filter, Job.created_at >= month_start)
-            .scalar()
-            or 0
-        )
         total_prev_month = (
             db.query(func.count(Job.id))
-            .filter(
-                *base_filter,
-                Job.created_at >= prev_month_start,
-                Job.created_at < month_start
-            )
+            .filter(*base_filter, Job.created_at < month_start)
             .scalar()
             or 0
         )
 
-        active_current_month = (
-            db.query(func.count(Job.id))
-            .filter(
-                *base_filter,
-                func.upper(Job.status) == "ACTIVE",
-                Job.created_at >= month_start
-            )
-            .scalar()
-            or 0
-        )
         active_prev_month = (
             db.query(func.count(Job.id))
             .filter(
                 *base_filter,
                 func.upper(Job.status) == "ACTIVE",
-                Job.created_at >= prev_month_start,
                 Job.created_at < month_start
             )
             .scalar()
             or 0
         )
 
-        closed_current_month = (
-            db.query(func.count(Job.id))
-            .filter(
-                *base_filter,
-                func.upper(Job.status) == "CLOSED",
-                Job.created_at >= month_start
-            )
-            .scalar()
-            or 0
-        )
         closed_prev_month = (
             db.query(func.count(Job.id))
             .filter(
                 *base_filter,
                 func.upper(Job.status) == "CLOSED",
-                Job.created_at >= prev_month_start,
                 Job.created_at < month_start
             )
             .scalar()
@@ -112,9 +79,9 @@ def get_job_stats(created_by: int, db: Session):
             "totalJobs": total_jobs,
             "activeJobs": active_jobs,
             "closedJobs": closed_jobs,
-            "totalJobsChange": _calculate_monthly_change(total_current_month, total_prev_month),
-            "activeJobsChange": _calculate_monthly_change(active_current_month, active_prev_month),
-            "closedJobsChange": _calculate_monthly_change(closed_current_month, closed_prev_month),
+            "totalJobsChange": _calculate_monthly_change(total_jobs, total_prev_month),
+            "activeJobsChange": _calculate_monthly_change(active_jobs, active_prev_month),
+            "closedJobsChange": _calculate_monthly_change(closed_jobs, closed_prev_month),
         }
 
     except SQLAlchemyError:
@@ -187,6 +154,7 @@ def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
                 "level": job.level,
                 "numOpenings": job.numOpenings,
                 "experienceRequired": job.experienceRequired,
+                "education": job.education,
                 "departmentId": job.departmentId,
                 "department": department_name,
                 "status": job.status,
@@ -200,6 +168,13 @@ def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
     }
 
 
+def _normalize_education(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
 def create_job(
     title: str,
     description: str,
@@ -211,6 +186,7 @@ def create_job(
     status: str,
     created_by: int,
     skillsId: list[SkillJobSchema],
+    education: str | None = None,
     db: Session = Depends(get_db)
 ):
     try:
@@ -221,6 +197,7 @@ def create_job(
             level=level,
             numOpenings=numOpenings,
             experienceRequired=experienceRequired,
+            education=_normalize_education(education),
             departmentId=departmentId,
             status=status,
             created_by=created_by
@@ -397,6 +374,7 @@ def get_jobDetails(JobId: int, created_by: int, db: Session = Depends(get_db)):
                 Job.numOpenings,
                 Job.status,
                 Job.experienceRequired,
+                Job.education,
                 Job.departmentId,
                 Job.location
             )
@@ -435,6 +413,7 @@ def get_jobDetails(JobId: int, created_by: int, db: Session = Depends(get_db)):
             "numOpenings": JobDetails.numOpenings,
             "status": JobDetails.status,
             "experienceRequired": JobDetails.experienceRequired,
+            "education": JobDetails.education,
             "departmentId": JobDetails.departmentId,
             "location": JobDetails.location,
             "skills": [
@@ -464,6 +443,7 @@ def update_job(
     status: str,
     skillsId: list[SkillJobSchema],
     created_by: int,
+    education: str | None = None,
     db: Session = Depends(get_db)
 ):
     try:
@@ -482,6 +462,7 @@ def update_job(
         job.level = level
         job.numOpenings = numOpenings
         job.experienceRequired = experienceRequired
+        job.education = _normalize_education(education)
         job.departmentId = departmentId
         job.status = status
 

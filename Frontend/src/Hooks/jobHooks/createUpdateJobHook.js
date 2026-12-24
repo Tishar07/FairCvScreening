@@ -1,5 +1,5 @@
 import {useMutation,useQueryClient} from "@tanstack/react-query";
-import { createJob, updateJob } from "../../Services/jobServices";
+import { createJob, parseJobText, updateJob } from "../../Services/jobServices";
 
 
 export const useCreateJob= () =>{
@@ -16,6 +16,27 @@ export const useCreateJob= () =>{
         }
     })
 }
+
+export const useParseJobText = () => {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: parseJobText,
+        onSuccess: (data) => {
+            if (data?.createdSkills?.length > 0) {
+                client.invalidateQueries({
+                    queryKey: ["jobSkills"]
+                });
+                client.invalidateQueries({
+                    queryKey: ["skills"]
+                });
+                client.invalidateQueries({
+                    queryKey: ["skillStats"]
+                });
+            }
+        }
+    });
+};
 
 export const useUpdateJob = () => {
     const client = useQueryClient();

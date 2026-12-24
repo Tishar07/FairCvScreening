@@ -356,3 +356,70 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* AI Paste-to-Fill card inside Job modal */
+.job-ai-paste-card {
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.1rem;
+}
+
+.job-ai-paste-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.job-ai-paste-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.94rem;
+    color: var(--text-strong);
+}
+
+.job-ai-paste-title i {
+    color: var(--accent-blue);
+}
+
+.job-skill-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.job-skill-add-row .job-skill-select {
+    flex: 2 1 180px;
+}
+
+.job-skill-add-row .job-skill-importance {
+    flex: 1 1 140px;
+}
+
+.job-skill-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.job-skill-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.job-skill-row-importance {
+    width: auto;
+    min-width: 155px;
+}
+
+
+

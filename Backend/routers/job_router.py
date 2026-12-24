@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status,Query
 from sqlalchemy.orm import Session
 from core.database import get_db
 from services.job_services import get_jobs,create_job,get_jobDetails,get_job_applications,update_job,delete_job,get_job_all,get_job_skills,get_job_stats
+from services.job_ai_services import parse_job_text_and_sync_skills
 from services.user_service import get_current_user
 from models.User import User
-from schemas.job_schema import CreateJobRequest
+from schemas.job_schema import CreateJobRequest, ParseJobTextRequest
 from schemas.job_skill_schema import SkillJobSchema
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -80,6 +81,7 @@ def createJob(
             level=job.level,
             numOpenings=job.numOpenings,
             experienceRequired=job.experienceRequired,
+            education=job.education,
             departmentId=job.departmentId,
             status=job.status,
             created_by=current_user.id,
@@ -113,6 +115,30 @@ def get_jobStats(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve job stats"
+        )
+
+
+@router.post("/parseJobText")
+def parseJobText(
+    payload: ParseJobTextRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        return parse_job_text_and_sync_skills(
+            raw_text=payload.text,
+            created_by=current_user.id,
+            db=db,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to parse job text with Gemini: {str(exc)}",
         )
 
 
@@ -195,6 +221,7 @@ def updateJob(
             level=job.level,
             numOpenings=job.numOpenings,
             experienceRequired=job.experienceRequired,
+            education=job.education,
             departmentId=job.departmentId,
             status=job.status,
             skillsId=job.skillsId,
