@@ -467,6 +467,93 @@
     flex: 1;
 }
 
+/* =========================================
+   CHAT APPLICANT INSERT PROMPT
+   ========================================= */
+
+.chat-insert-prompt {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-default);
+}
+
+.chat-insert-prompt-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.chat-insert-prompt-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.chat-insert-prompt-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-insert-candidates-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-insert-candidate-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+}
+
+.chat-insert-candidate-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.chat-insert-candidate-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.chat-insert-candidate-status-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.chat-insert-candidate-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-insert-state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
 
 /* =========================================
    CHAT INPUT

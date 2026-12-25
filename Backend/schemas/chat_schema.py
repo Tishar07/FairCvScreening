@@ -24,6 +24,7 @@ class ChatFileScanResult(BaseModel):
     file_name: str
     status: str
     chat_cv_id: Optional[int] = None
+    cv_data: Any = None
     output: Optional[str] = None
     error: Optional[str] = None
 

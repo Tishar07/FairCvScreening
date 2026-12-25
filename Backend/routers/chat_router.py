@@ -303,9 +303,9 @@ async def _scan_single_uploaded_file(
             "current_log_user_id": current_user_id,
             "session_id": session_id,
             "file": upload_file,
+            "cv_result_holder": cv_result_holder,
         }
         if pdf_upload:
-            n8n_kwargs["cv_result_holder"] = cv_result_holder
             n8n_kwargs["file_path"] = saved_file_path
 
         n8n_response = await send_chat_to_n8n(**n8n_kwargs)
@@ -392,6 +392,7 @@ async def _scan_single_uploaded_file(
             "file_name": uploaded_file_name,
             "status": "scanned",
             "chat_cv_id": chat_cv_id,
+            "cv_data": cv_result_holder.get("cv_data"),
             "output": output_text,
             "error": None,
         },
