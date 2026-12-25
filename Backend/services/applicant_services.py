@@ -188,6 +188,17 @@ def get_cv_for_user(cv_id: int, created_by: int, db: Session) -> Optional[Cv]:
     )
 
 
+def get_cv_by_id(cv_id: int, db: Session) -> Optional[Cv]:
+    return (
+        db.query(Cv)
+        .filter(
+            Cv.id == cv_id,
+            Cv.deleted == False,
+        )
+        .first()
+    )
+
+
 def create_applicant(
     firstName:str,
     lastName:str,

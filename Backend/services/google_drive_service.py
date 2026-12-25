@@ -3,6 +3,7 @@ import re
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 from sqlalchemy.orm import Session
@@ -293,6 +294,89 @@ def upload_applicant_cv_to_drive(
         "name": drive_file.get("name"),
         "webViewLink": web_view_link,
     }
+
+
+_DRIVE_FILE_ID_PATH_RE = re.compile(r"/(?:file|document)/d/([a-zA-Z0-9_-]+)")
+
+
+def extract_drive_file_id(file_url: str | None) -> str | None:
+    """Extract the Google Drive file ID from a stored Drive webViewLink or share URL."""
+    raw = (file_url or "").strip()
+    if not raw or raw.upper() == "TBC":
+        return None
+
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if host not in {"drive.google.com", "docs.google.com"}:
+        return None
+
+    match = _DRIVE_FILE_ID_PATH_RE.search(parsed.path or "")
+    if match:
+        return match.group(1)
+
+    query_ids = parse_qs(parsed.query or "").get("id")
+    if query_ids and query_ids[0].strip():
+        candidate = query_ids[0].strip()
+        if re.fullmatch(r"[a-zA-Z0-9_-]+", candidate):
+            return candidate
+
+    return None
+
+
+def download_drive_file_bytes(
+    db: Session,
+    user: User,
+    file_url: str,
+    access_token: str | None = None,
+) -> tuple[bytes, str, str]:
+    """Fetch a CV file's raw bytes from Google Drive for inline viewing."""
+    file_id = extract_drive_file_id(file_url)
+    if not file_id:
+        raise GoogleDriveError("Invalid or unsupported Google Drive CV link.", status_code=400)
+
+    token = (access_token or getattr(user, "google_access_token", None) or "").strip()
+    if not token:
+        raise GoogleDriveError(
+            "Google Drive access token is missing. Please sign in with Google to view this CV.",
+            status_code=401,
+        )
+
+    if access_token and access_token != getattr(user, "google_access_token", None):
+        user.google_access_token = token
+        db.commit()
+        db.refresh(user)
+
+    headers = {"Authorization": f"Bearer {token}"}
+    with httpx.Client(timeout=60) as client:
+        meta_resp = client.get(
+            f"{DRIVE_FILES_URL}/{file_id}",
+            headers=headers,
+            params={"fields": "id, name, mimeType"},
+        )
+        _raise_for_drive_response(meta_resp, "file metadata lookup")
+        meta = meta_resp.json()
+
+        filename = str(meta.get("name") or "cv.pdf").strip() or "cv.pdf"
+        mime_type = str(meta.get("mimeType") or "application/pdf").split(";")[0].strip()
+
+        if mime_type == "application/vnd.google-apps.document":
+            media_resp = client.get(
+                f"{DRIVE_FILES_URL}/{file_id}/export",
+                headers=headers,
+                params={"mimeType": "application/pdf"},
+            )
+            mime_type = "application/pdf"
+            if not filename.lower().endswith(".pdf"):
+                filename = f"{filename}.pdf"
+        else:
+            media_resp = client.get(
+                f"{DRIVE_FILES_URL}/{file_id}",
+                headers=headers,
+                params={"alt": "media"},
+            )
+
+        _raise_for_drive_response(media_resp, "file download")
+        return media_resp.content, mime_type or "application/pdf", filename
 
 
 def list_user_chat_cvs(db: Session, user_id: int) -> list[ChatCV]:

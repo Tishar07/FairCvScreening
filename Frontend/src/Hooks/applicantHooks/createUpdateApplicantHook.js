@@ -36,6 +36,9 @@ export const useUploadApplicantCvToDrive = () => {
             client.invalidateQueries({
                 queryKey: ["jobApplications"]
             });
+            client.invalidateQueries({
+                queryKey: ["applicantDetail"]
+            });
         }
     });
 };

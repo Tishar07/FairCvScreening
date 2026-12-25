@@ -8,8 +8,8 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import {
     ArrowCounterclockwise,
-    BoxArrowUpRight,
     CloudCheck,
+    Eye,
     FileEarmarkText,
     PersonCheck,
     Stars
@@ -20,6 +20,8 @@ import remarkGfm from "remark-gfm";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "../../Style/ApplicationAddViewEditComponent.css";
+
+import CvPdfViewerModal from "./CvPdfViewerModal";
 
 import { useGetApplicantDetails } from "../../Hooks/applicantHooks/useApplicants";
 import {
@@ -101,7 +103,8 @@ function ApplicationFormBody({
     applicationId,
     applicantDetails,
     handleClose,
-    onStepChange
+    onStepChange,
+    onPdfModalToggle
 }) {
     const initial = getInitialFormState(isEditView, applicantDetails);
 
@@ -116,6 +119,7 @@ function ApplicationFormBody({
     const [cvFile, setCvFile] = useState(null);
     const [driveFileUrl, setDriveFileUrl] = useState(initial.fileUrl);
     const [createdRecord, setCreatedRecord] = useState(null);
+    const [showPdfModal, setShowPdfModal] = useState(false);
 
     const [summary, setSummary] = useState(initial.summary);
     const [skillInput, setSkillInput] = useState("");
@@ -156,11 +160,27 @@ function ApplicationFormBody({
 
     const applicantId = applicantDetails?.applicantDetails?.id ?? createdRecord?.applicantId;
     const effectiveApplicationId = applicationId ?? createdRecord?.applicationId;
+    const effectiveCvId = applicantDetails?.CvDetails?.id ?? createdRecord?.cvId ?? null;
     const isCreatedOrEdit = isEditView || Boolean(createdRecord);
+    const hasDriveCv = Boolean(
+        driveFileUrl &&
+            driveFileUrl.trim().toUpperCase() !== "TBC" &&
+            driveFileUrl.startsWith("http")
+    );
     const jobTitle =
         applicantDetails?.jobDetails?.title ||
         selectedJob?.title ||
         (jobId ? `Job #${jobId}` : "N/A");
+
+    const openPdfModal = () => {
+        setShowPdfModal(true);
+        onPdfModalToggle?.(true);
+    };
+
+    const closePdfModal = () => {
+        setShowPdfModal(false);
+        onPdfModalToggle?.(false);
+    };
 
     const startGoogleDriveOAuth = useGoogleOAuthLogin({
         flow: "implicit",
@@ -180,9 +200,14 @@ function ApplicationFormBody({
                     file: pending.file,
                     accessToken: tokenResponse.access_token
                 });
+                const shouldClose = Boolean(pending.closeOnSuccess);
                 pendingDriveUploadRef.current = null;
                 setDriveFileUrl(uploadRes?.file_url || uploadRes?.webViewLink || "");
+                setCvFile(null);
                 toast.success("CV uploaded to Google Drive!");
+                if (shouldClose) {
+                    handleClose();
+                }
             } catch (err) {
                 toast.error(err.message || "Failed to upload CV to Google Drive.");
             }
@@ -309,7 +334,7 @@ function ApplicationFormBody({
         }
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!isEditView && step === 1) {
@@ -343,8 +368,8 @@ function ApplicationFormBody({
                 return;
             }
 
-            updateApplicantMutation.mutate(
-                {
+            try {
+                const res = await updateApplicantMutation.mutateAsync({
                     applicationId: effectiveApplicationId,
                     applicantId,
                     applicantData: {
@@ -356,21 +381,53 @@ function ApplicationFormBody({
                         score: Number(score),
                         parsed_text: parsedText
                     }
-                },
-                {
-                    onSuccess: (res) => {
-                        if (res?.message && res.message.toLowerCase().includes("not found")) {
-                            toast.error(res.message);
+                });
+
+                if (res?.message && res.message.toLowerCase().includes("not found")) {
+                    toast.error(res.message);
+                    return;
+                }
+
+                const targetCvId = effectiveCvId ?? res?.application?.cv_id ?? null;
+                if (cvFile && targetCvId) {
+                    try {
+                        const uploadRes = await uploadCvDriveMutation.mutateAsync({
+                            cvId: targetCvId,
+                            file: cvFile
+                        });
+                        setDriveFileUrl(uploadRes?.file_url || uploadRes?.webViewLink || "");
+                        setCvFile(null);
+                        toast.success(
+                            "Application updated and CV uploaded to Google Drive!"
+                        );
+                    } catch (driveErr) {
+                        if (driveErr?.isDriveAuthError) {
+                            pendingDriveUploadRef.current = {
+                                cvId: targetCvId,
+                                file: cvFile,
+                                closeOnSuccess: isEditView
+                            };
+                            toast.info(
+                                "Application updated! Please authorize Google Drive to upload the CV."
+                            );
+                            startGoogleDriveOAuth();
                             return;
                         }
-                        toast.success("Application updated successfully!");
-                        handleClose();
-                    },
-                    onError: (err) => {
-                        toast.error(err.message || "Failed to update application.");
+                        toast.warning(
+                            `Application updated, but Google Drive upload failed: ${
+                                driveErr?.message || "Unknown error"
+                            }`
+                        );
+                        return;
                     }
+                } else {
+                    toast.success("Application updated successfully!");
                 }
-            );
+
+                handleClose();
+            } catch (err) {
+                toast.error(err?.message || "Failed to update application.");
+            }
         } else {
             createApplicantMutation.mutate(
                 {
@@ -424,6 +481,7 @@ function ApplicationFormBody({
 
                         const driveStatus = res?.drive_upload?.status;
                         if (driveStatus === "uploaded") {
+                            setCvFile(null);
                             toast.success(
                                 "Application created, evaluated, and CV uploaded to Google Drive!"
                             );
@@ -434,7 +492,8 @@ function ApplicationFormBody({
                         ) {
                             pendingDriveUploadRef.current = {
                                 cvId: res.cv_id,
-                                file: cvFile
+                                file: cvFile,
+                                closeOnSuccess: false
                             };
                             toast.info(
                                 "Application created and evaluated! Please authorize Google Drive to upload the CV."
@@ -706,29 +765,61 @@ function ApplicationFormBody({
                             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-3 mb-3">
                                 <div>
                                     <div className="fw-semibold">
-                                        Auto-fill from CV (Optional)
+                                        {isCreatedOrEdit
+                                            ? "Upload / Replace CV (Optional)"
+                                            : "Auto-fill from CV (Optional)"}
                                     </div>
                                     <small className="text-muted">
                                         Upload a PDF or image CV to extract candidate details via
-                                        OCR and upload the file to Google Drive on submit.
+                                        OCR and save the file to Google Drive on submit.
                                     </small>
-                                    {cvFile && (
+                                    {cvFile ? (
                                         <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
                                             <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1">
                                                 <FileEarmarkText size={12} aria-hidden="true" />
                                                 <span>{cvFile.name}</span>
                                             </Badge>
-                                            {!createdRecord && (
-                                                <button
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                type="button"
+                                                className="d-inline-flex align-items-center gap-1 py-0 px-2"
+                                                onClick={openPdfModal}
+                                                disabled={isSaving}
+                                            >
+                                                <Eye size={12} aria-hidden="true" />
+                                                <span>View CV</span>
+                                            </Button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-link btn-sm p-0 text-decoration-none"
+                                                onClick={() => setCvFile(null)}
+                                                disabled={isSaving}
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        effectiveCvId &&
+                                        hasDriveCv && (
+                                            <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
+                                                <Badge bg="success" className="d-inline-flex align-items-center gap-1">
+                                                    <CloudCheck size={12} aria-hidden="true" />
+                                                    <span>Stored in Google Drive</span>
+                                                </Badge>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
                                                     type="button"
-                                                    className="btn btn-link btn-sm p-0 text-decoration-none"
-                                                    onClick={() => setCvFile(null)}
+                                                    className="d-inline-flex align-items-center gap-1 py-0 px-2"
+                                                    onClick={openPdfModal}
                                                     disabled={isSaving}
                                                 >
-                                                    Remove
-                                                </button>
-                                            )}
-                                        </div>
+                                                    <Eye size={12} aria-hidden="true" />
+                                                    <span>View CV</span>
+                                                </Button>
+                                            </div>
+                                        )
                                     )}
                                 </div>
                                 <div>
@@ -744,7 +835,7 @@ function ApplicationFormBody({
                                         variant="outline-primary"
                                         size="sm"
                                         type="button"
-                                        disabled={isParsingCv || isSaving || Boolean(createdRecord)}
+                                        disabled={isParsingCv || isSaving}
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         {isParsingCv ? (
@@ -793,17 +884,17 @@ function ApplicationFormBody({
                                         Status: {status}
                                         {isStatusHumanModified ? " (Changed by human)" : ""}
                                     </Badge>
-                                    {driveFileUrl && driveFileUrl.startsWith("http") && (
-                                        <a
-                                            href={driveFileUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="badge bg-primary text-decoration-none d-inline-flex align-items-center gap-1"
+                                    {(cvFile || (effectiveCvId && hasDriveCv)) && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="primary"
+                                            className="badge border-0 d-inline-flex align-items-center gap-1"
+                                            onClick={openPdfModal}
                                         >
-                                            <CloudCheck size={12} aria-hidden="true" />
-                                            <span>View CV in Drive</span>
-                                            <BoxArrowUpRight size={10} aria-hidden="true" />
-                                        </a>
+                                            <Eye size={12} aria-hidden="true" />
+                                            <span>View CV</span>
+                                        </Button>
                                     )}
                                 </div>
                             )}
@@ -1264,7 +1355,8 @@ function ApplicationFormBody({
                                 <Spinner animation="border" size="sm" className="me-2" />
                                 Screening &amp; Creating...
                             </>
-                        ) : updateApplicantMutation.isPending ? (
+                        ) : updateApplicantMutation.isPending ||
+                          uploadCvDriveMutation.isPending ? (
                             "Updating..."
                         ) : isCreatedOrEdit ? (
                             "Update Application"
@@ -1274,6 +1366,15 @@ function ApplicationFormBody({
                     </Button>
                 )}
             </Modal.Footer>
+
+            <CvPdfViewerModal
+                show={showPdfModal}
+                onClose={closePdfModal}
+                cvId={effectiveCvId}
+                driveFileUrl={driveFileUrl}
+                localFile={cvFile}
+                applicantName={`${firstName} ${lastName}`.trim()}
+            />
         </Form>
     );
 }
@@ -1285,6 +1386,7 @@ export default function ApplicationAddViewEditComponent({
     applicationId = null
 }) {
     const [createStep, setCreateStep] = useState(1);
+    const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
 
     const {
         data: applicantDetails,
@@ -1295,6 +1397,7 @@ export default function ApplicationAddViewEditComponent({
 
     const handleModalClose = () => {
         setCreateStep(1);
+        setIsPdfPreviewOpen(false);
         handleClose();
     };
 
@@ -1311,6 +1414,7 @@ export default function ApplicationAddViewEditComponent({
             onHide={handleModalClose}
             size={isWideModal ? "xl" : "lg"}
             dialogClassName={isWideModal ? "application-modal-dialog" : undefined}
+            enforceFocus={!isPdfPreviewOpen}
             centered
         >
             <Modal.Header closeButton>
@@ -1346,6 +1450,7 @@ export default function ApplicationAddViewEditComponent({
                         applicantDetails={applicantDetails}
                         handleClose={handleModalClose}
                         onStepChange={setCreateStep}
+                        onPdfModalToggle={setIsPdfPreviewOpen}
                     />
                 )
             )}

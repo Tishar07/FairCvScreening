@@ -39,8 +39,8 @@ api.interceptors.response.use(
         const driveAuthHeader = error?.response?.headers?.["x-drive-auth-error"];
         const errorDetail = String(error?.response?.data?.detail || "").toLowerCase();
         const isDriveAuthError =
-            requestUrl.includes("/drive/") &&
-            (driveAuthHeader === "true" || errorDetail.includes("google"));
+            driveAuthHeader === "true" ||
+            (requestUrl.includes("/drive/") && errorDetail.includes("google"));
 
         if (status === 401 && !isAuthEndpoint && !isDriveAuthError) {
             try {

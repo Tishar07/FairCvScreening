@@ -65,9 +65,58 @@ export const uploadApplicantCvToDrive = async ({ cvId, file, accessToken = null 
         });
         return response.data;
     } catch (error) {
-        throw new Error(
-            error.response?.data?.detail || "Failed to upload CV to Google Drive"
-        );
+        const detail = error.response?.data?.detail || "Failed to upload CV to Google Drive";
+        const err = new Error(detail);
+        err.status = error.response?.status;
+        err.isDriveAuthError =
+            error.response?.status === 401 &&
+            (error.response?.headers?.["x-drive-auth-error"] === "true" ||
+                String(detail).toLowerCase().includes("google") ||
+                String(detail).toLowerCase().includes("drive"));
+        throw err;
+    }
+};
+
+export const fetchApplicantCvPdf = async ({ cvId, accessToken = null, signal = null }) => {
+    try {
+        const headers = accessToken ? { "X-Google-Access-Token": accessToken } : undefined;
+        const response = await api.get(`/applicants/viewCvPdf/${cvId}`, {
+            responseType: "arraybuffer",
+            headers,
+            signal
+        });
+        return {
+            data: new Uint8Array(response.data),
+            contentType: response.headers?.["content-type"] || "application/pdf"
+        };
+    } catch (error) {
+        if (error?.name === "CanceledError" || error?.code === "ERR_CANCELED") {
+            throw error;
+        }
+        let detail = "Failed to load CV from Google Drive";
+        const rawData = error.response?.data;
+        if (rawData instanceof ArrayBuffer) {
+            try {
+                const decoded = new TextDecoder().decode(rawData);
+                const parsed = JSON.parse(decoded);
+                if (parsed?.detail) {
+                    detail = parsed.detail;
+                }
+            } catch {
+                // Keep default message when response body is not JSON.
+            }
+        } else if (rawData?.detail) {
+            detail = rawData.detail;
+        }
+
+        const err = new Error(detail);
+        err.status = error.response?.status;
+        err.isDriveAuthError =
+            error.response?.status === 401 &&
+            (error.response?.headers?.["x-drive-auth-error"] === "true" ||
+                String(detail).toLowerCase().includes("google") ||
+                String(detail).toLowerCase().includes("drive"));
+        throw err;
     }
 };
 

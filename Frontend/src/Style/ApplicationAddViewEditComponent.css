@@ -327,3 +327,132 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Native top-layer CV PDF Viewer Dialog */
+dialog.cv-pdf-dialog {
+    width: min(1200px, 94vw);
+    max-width: 94vw;
+    height: min(88dvh, 900px);
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: 14px;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+dialog.cv-pdf-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog.cv-pdf-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog.cv-pdf-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.cv-pdf-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--border-default);
+    background-color: var(--bg-surface-subtle);
+    flex-shrink: 0;
+}
+
+.cv-pdf-dialog-heading-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.cv-pdf-dialog-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-strong);
+}
+
+.cv-pdf-dialog-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.cv-pdf-dialog-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-default);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.cv-pdf-dialog-close:hover {
+    background-color: var(--bg-surface-subtle);
+}
+
+.cv-pdf-dialog-close:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.cv-pdf-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-surface);
+}
+
+.cv-pdf-viewer-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.cv-pdf-dialog-state {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    color: var(--text-muted);
+}
+
+.cv-pdf-image-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.cv-pdf-image-preview {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-default);
+}

@@ -1,9 +1,10 @@
 import json
+import re
 from pathlib import Path
 from typing import Any, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -22,12 +23,17 @@ from services.applicant_services import (
     delete_applicant,
     find_recent_application_within_30_days,
     get_applicantDetails,
+    get_cv_by_id,
     get_cv_for_user,
     list_applications,
     update_applicant,
 )
 from services.geminiOcr_services import SUPPORTED_MIME_TYPES
-from services.google_drive_service import GoogleDriveError, upload_applicant_cv_to_drive
+from services.google_drive_service import (
+    GoogleDriveError,
+    download_drive_file_bytes,
+    upload_applicant_cv_to_drive,
+)
 from services.user_service import get_current_user
 
 router = APIRouter(prefix="/applicants", tags=["Applicants"])
@@ -393,6 +399,56 @@ async def uploadApplicantCvToDrive(
             detail=exc.message,
             headers=headers,
         )
+
+
+@router.get("/viewCvPdf/{cv_id}")
+def viewApplicantCvPdf(
+    cv_id: int,
+    access_token: Optional[str] = Header(None, alias="X-Google-Access-Token"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    cv_record = get_cv_by_id(cv_id=cv_id, db=db)
+    if cv_record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="CV not found",
+        )
+
+    if not cv_record.file_url or cv_record.file_url.strip().upper() == "TBC":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No Google Drive CV link is stored for this applicant.",
+        )
+
+    try:
+        file_bytes, mime_type, filename = download_drive_file_bytes(
+            db=db,
+            user=current_user,
+            file_url=cv_record.file_url,
+            access_token=access_token,
+        )
+    except GoogleDriveError as exc:
+        headers = (
+            {"X-Drive-Auth-Error": "true"}
+            if exc.status_code == status.HTTP_401_UNAUTHORIZED
+            else None
+        )
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.message,
+            headers=headers,
+        )
+
+    safe_filename = re.sub(r'[^A-Za-z0-9._ -]+', "_", Path(filename).name or "cv.pdf").strip() or "cv.pdf"
+    return Response(
+        content=file_bytes,
+        media_type=mime_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 @router.put("/updateApplicant/{applicationId}/{applicantId}")
 def updateApplicant(
