@@ -29,6 +29,7 @@ import {
     useUpdateApplicant,
     useUploadApplicantCvToDrive
 } from "../../Hooks/applicantHooks/createUpdateApplicantHook";
+import { useApplicationAuditTrail } from "../../Hooks/useAudit";
 import { useJobs } from "../../Hooks/jobHooks/useJobs";
 import { parseApplicantCv } from "../../Services/applicantServices";
 import { GOOGLE_DRIVE_SCOPES } from "../../Services/authServices";
@@ -115,6 +116,7 @@ function ApplicationFormBody({
     const [jobId, setJobId] = useState(initial.jobId);
     const [score, setScore] = useState(initial.score);
     const [status, setStatus] = useState(initial.status);
+    const [overrideReason, setOverrideReason] = useState("");
     const [aiExplanation, setAiExplanation] = useState(initial.aiExplanation);
     const [cvFile, setCvFile] = useState(null);
     const [driveFileUrl, setDriveFileUrl] = useState(initial.fileUrl);
@@ -161,6 +163,10 @@ function ApplicationFormBody({
     const applicantId = applicantDetails?.applicantDetails?.id ?? createdRecord?.applicantId;
     const effectiveApplicationId = applicationId ?? createdRecord?.applicationId;
     const effectiveCvId = applicantDetails?.CvDetails?.id ?? createdRecord?.cvId ?? null;
+    const {
+        data: auditTrailData,
+        isLoading: isAuditTrailLoading
+    } = useApplicationAuditTrail(effectiveApplicationId);
     const isCreatedOrEdit = isEditView || Boolean(createdRecord);
     const hasDriveCv = Boolean(
         driveFileUrl &&
@@ -379,6 +385,9 @@ function ApplicationFormBody({
                         phone: phone.trim(),
                         status,
                         score: Number(score),
+                        ...(overrideReason.trim()
+                            ? { override_reason: overrideReason.trim() }
+                            : {}),
                         parsed_text: parsedText
                     }
                 });
@@ -1083,6 +1092,40 @@ function ApplicationFormBody({
                                 </Col>
                             </Row>
 
+                            {/* Audit Reason / Human Intervention Justification */}
+                            {isCreatedOrEdit && (
+                                <Form.Group
+                                    className="mt-3"
+                                    controlId="applicationOverrideReason"
+                                >
+                                    <Form.Label>
+                                        {isAnyHumanModified
+                                            ? "Reason for Human Intervention / Override (Audit Log)"
+                                            : "Edit / Audit Note (Optional)"}
+                                    </Form.Label>
+                                    <Form.Control
+                                        name="override_reason"
+                                        as="textarea"
+                                        rows={2}
+                                        placeholder={
+                                            isAnyHumanModified
+                                                ? "Explain why you adjusted the AI-recommended score or status..."
+                                                : "Optional note explaining why this application was updated..."
+                                        }
+                                        value={overrideReason}
+                                        onChange={(e) => setOverrideReason(e.target.value)}
+                                        aria-describedby="application-override-reason-help"
+                                    />
+                                    <small
+                                        id="application-override-reason-help"
+                                        className="text-muted"
+                                    >
+                                        Recorded in the Responsible AI Audit Log (Who, What, When,
+                                        Information Used, Result, and Why).
+                                    </small>
+                                </Form.Group>
+                            )}
+
                             {/* CV Summary */}
                             <Form.Group className="mt-3" controlId="applicationSummary">
                                 <Form.Label>Candidate Summary</Form.Label>
@@ -1309,6 +1352,112 @@ function ApplicationFormBody({
                                             application&apos;s match score will appear here once
                                             available.
                                         </small>
+                                    </div>
+                                )}
+
+                                {effectiveApplicationId && (
+                                    <div className="mt-4 pt-3 border-top">
+                                        <div className="d-flex align-items-center justify-content-between mb-2">
+                                            <h6 className="fw-semibold mb-0">
+                                                Responsible AI Audit Trail
+                                            </h6>
+                                            <Badge bg="secondary">
+                                                {auditTrailData?.total ?? 0}
+                                            </Badge>
+                                        </div>
+
+                                        {isAuditTrailLoading ? (
+                                            <small className="text-muted">
+                                                Loading audit trail...
+                                            </small>
+                                        ) : (auditTrailData?.items ?? []).length === 0 ? (
+                                            <small className="text-muted">
+                                                No audit entries recorded yet for this application.
+                                            </small>
+                                        ) : (
+                                            <div className="d-flex flex-column gap-2">
+                                                {auditTrailData.items.map((entry) => (
+                                                    <div
+                                                        key={entry.id}
+                                                        className="border rounded p-2"
+                                                        style={{
+                                                            backgroundColor: "var(--bg-surface)",
+                                                            fontSize: "0.82rem"
+                                                        }}
+                                                    >
+                                                        <div className="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
+                                                            <div className="d-flex align-items-center gap-1 flex-wrap">
+                                                                <Badge
+                                                                    bg={
+                                                                        entry.who.actor_type === "ai"
+                                                                            ? "primary"
+                                                                            : entry.is_human_override
+                                                                              ? "warning"
+                                                                              : "secondary"
+                                                                    }
+                                                                    text={
+                                                                        entry.is_human_override
+                                                                            ? "dark"
+                                                                            : undefined
+                                                                    }
+                                                                >
+                                                                    {entry.who.actor_type.toUpperCase()}
+                                                                </Badge>
+                                                                <span className="fw-semibold">
+                                                                    {entry.who.actor_name}
+                                                                </span>
+                                                                <span>· {entry.what.action}</span>
+                                                            </div>
+                                                            <small className="text-muted">
+                                                                {entry.when
+                                                                    ? new Date(
+                                                                          entry.when
+                                                                      ).toLocaleString()
+                                                                    : ""}
+                                                            </small>
+                                                        </div>
+                                                        {(entry.status_before ||
+                                                            entry.status_after ||
+                                                            entry.score_before !== null ||
+                                                            entry.score_after !== null) && (
+                                                            <div className="text-muted mb-1">
+                                                                {entry.score_after !== null && (
+                                                                    <span className="me-2">
+                                                                        Score:{" "}
+                                                                        {entry.score_before !==
+                                                                        null
+                                                                            ? `${entry.score_before}% → `
+                                                                            : ""}
+                                                                        <strong>
+                                                                            {entry.score_after}%
+                                                                        </strong>
+                                                                    </span>
+                                                                )}
+                                                                {entry.status_after && (
+                                                                    <span>
+                                                                        Status:{" "}
+                                                                        {entry.status_before
+                                                                            ? `${entry.status_before} → `
+                                                                            : ""}
+                                                                        <strong>
+                                                                            {entry.status_after}
+                                                                        </strong>
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        {entry.why && (
+                                                            <div className="text-body-secondary">
+                                                                <strong>Why:</strong>{" "}
+                                                                {entry.why.length > 220
+                                                                    ? `${entry.why.slice(0, 220)}...`
+                                                                    : entry.why}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>

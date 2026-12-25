@@ -21,6 +21,7 @@ from models.Message import Message
 from models.Department import Department
 from models import N8nChatHistory
 from models.ChatCV import ChatCV
+from models.AiAuditLog import AiAuditLog
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config

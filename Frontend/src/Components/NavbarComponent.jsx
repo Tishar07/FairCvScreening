@@ -85,9 +85,9 @@ function NavbarComponent({ sticky = "top", fixed }) {
 
               <NavDropdown.Divider />
 
-              <NavDropdown.Item as={NavLink} to="/" end>
+              <NavDropdown.Item as={NavLink} to="/AuditLog" end>
                 <i className="bi bi-clock-history me-2"></i>
-                View History
+                AI Audit &amp; Fairness
               </NavDropdown.Item>
             </NavDropdown>
           </Nav>

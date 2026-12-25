@@ -11,6 +11,7 @@ class CreateApplicantRequest(BaseModel):
     score: float = 0.0
     status: str = "Pending"
     ai_explanation: Optional[str] = None
+    override_reason: Optional[str] = None
     google_access_token: Optional[str] = None
 
 class UpdateApplicantRequest(BaseModel):
@@ -20,4 +21,5 @@ class UpdateApplicantRequest(BaseModel):
     phone: str
     status: Optional[str] = None
     score: Optional[float] = None
+    override_reason: Optional[str] = None
     parsed_text: dict[str, Any] = Field(default_factory=dict)

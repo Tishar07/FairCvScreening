@@ -8,6 +8,7 @@ import ManageJobPage from "./Pages/ManageJobPage";
 import ManageApplicationsPage from "./Pages/ManageApplicationsPage";
 import ManageSkillsPage from "./Pages/ManageSkillsPage";
 import ManageDepartmentsPage from "./Pages/ManageDepartmentsPage";
+import ViewHistoryPage from "./Pages/ViewHistoryPage";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import { ToastContainer } from "react-toastify";
 import { useTheme } from "./Hooks/useTheme";
@@ -29,6 +30,8 @@ function App() {
           <Route path="/ManageApplications" element={<ManageApplicationsPage />} />
           <Route path="/ManageSkills" element={<ManageSkillsPage />} />
           <Route path="/ManageDepartments" element={<ManageDepartmentsPage />} />
+          <Route path="/AuditLog" element={<ViewHistoryPage />} />
+          <Route path="/ViewHistory" element={<Navigate to="/AuditLog" replace />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

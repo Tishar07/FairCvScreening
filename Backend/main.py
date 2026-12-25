@@ -13,6 +13,7 @@ from  routers.department_router import router as department_router
 from routers.skill_router import router as skill_router
 from routers.drive_router import router as drive_router
 from routers.dashboard_router import router as dashboard_router
+from routers.audit_router import router as audit_router
 
 
 app = FastAPI()
@@ -39,4 +40,5 @@ app.include_router(department_router)
 app.include_router(skill_router)
 app.include_router(drive_router)
 app.include_router(dashboard_router)
+app.include_router(audit_router)
 

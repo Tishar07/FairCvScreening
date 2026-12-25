@@ -14,6 +14,11 @@ from models.Application import Application
 from models.Cv import Cv
 from models.Job import Job
 from models.User import User
+from services.audit_services import (
+    record_audit_log,
+    resolve_user_display_name,
+    sanitize_cv_for_audit,
+)
 
 APPLICATION_COOLDOWN_DAYS = 30
 ALREADY_APPLIED_MESSAGE = (
@@ -211,6 +216,9 @@ def create_applicant(
     status:str,
     ai_explanation: Optional[str] = None,
     file_url: str = "TBC",
+    job_title: Optional[str] = None,
+    actor_name: Optional[str] = None,
+    override_reason: Optional[str] = None,
     db:Session=Depends(get_db)
     ):
     try:
@@ -280,6 +288,82 @@ def create_applicant(
         )
         
         db.add(newApplication)
+        db.flush()
+
+        resolved_actor = actor_name or (
+            resolve_user_display_name(db, created_by)
+            if isinstance(db, Session)
+            else f"User #{created_by}"
+        )
+        sanitized_cv = sanitize_cv_for_audit(parsed_text)
+        application_id = getattr(newApplication, "id", None)
+
+        record_audit_log(
+            db,
+            actor_type="ai",
+            actor_id=created_by,
+            actor_name="Match Maker",
+            action="ai_cv_screening",
+            event_category="ai_output",
+            entity_type="application",
+            application_id=application_id,
+            applicant_id=applicant_record.id,
+            job_id=jobId,
+            information_used={
+                **sanitized_cv,
+                "job_id": jobId,
+                "job_title": job_title,
+            },
+            result_produced={
+                "score": score,
+                "status": status,
+                "ai_explanation_preview": (ai_explanation or "")[:500] or None,
+            },
+            score_after=score,
+            status_after=status,
+            ai_score=score,
+            ai_status=status,
+            is_human_override=False,
+            reason=ai_explanation or "Automated FairCV Match Maker screening evaluation.",
+            source="n8n_match_maker",
+            model_name="models/gemini-3.5-flash-lite",
+            created_by=created_by,
+        )
+
+        record_audit_log(
+            db,
+            actor_type="human",
+            actor_id=created_by,
+            actor_name=resolved_actor,
+            action="application_created",
+            event_category="application_lifecycle",
+            entity_type="application",
+            application_id=application_id,
+            applicant_id=applicant_record.id,
+            job_id=jobId,
+            information_used={
+                "job_id": jobId,
+                "job_title": job_title,
+                "cv_id": newCv.id,
+                "ai_score": score,
+                "ai_status": status,
+            },
+            result_produced={
+                "application_id": application_id,
+                "score": score,
+                "status": status,
+            },
+            score_after=score,
+            status_after=status,
+            ai_score=score,
+            ai_status=status,
+            is_human_override=False,
+            reason=(override_reason or "").strip()
+            or "Recruiter created application with AI Match Maker evaluation.",
+            source="backend_api",
+            created_by=created_by,
+        )
+
         db.commit()
         db.refresh(newApplication)
 
@@ -300,6 +384,8 @@ def update_applicant(
     created_by: int,
     status: Optional[str] = None,
     score: Optional[float] = None,
+    override_reason: Optional[str] = None,
+    actor_name: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     try:
@@ -330,6 +416,23 @@ def update_applicant(
         if application is None:
             return None
 
+        prev_first = getattr(applicant, "firstName", None)
+        prev_last = getattr(applicant, "lastName", None)
+        prev_email = getattr(applicant, "email", None)
+        prev_phone = getattr(applicant, "phone", None)
+        prev_score = getattr(application, "score", None)
+        prev_status = getattr(application, "status", None)
+
+        changed_fields: list[str] = []
+        if prev_first != firstName:
+            changed_fields.append("firstName")
+        if prev_last != lastName:
+            changed_fields.append("lastName")
+        if prev_email != email:
+            changed_fields.append("email")
+        if prev_phone != phone:
+            changed_fields.append("phone")
+
         # Update applicant
         applicant.firstName = firstName
         applicant.lastName = lastName
@@ -337,17 +440,27 @@ def update_applicant(
         applicant.phone = phone
 
         # Preserve original AI status/score before applying human overrides
+        status_changed = False
         if status is not None and status.strip():
+            cleaned_status = status.strip()
             if getattr(application, "ai_status", None) is None:
                 application.ai_status = getattr(application, "status", None)
-            application.status = status.strip()
+            if cleaned_status != prev_status:
+                status_changed = True
+                changed_fields.append("status")
+            application.status = cleaned_status
 
+        score_changed = False
         if score is not None:
             if getattr(application, "ai_score", None) is None:
                 application.ai_score = getattr(application, "score", None)
+            if prev_score is None or float(score) != float(prev_score):
+                score_changed = True
+                changed_fields.append("score")
             application.score = score
 
         # Update CV
+        cv_updated = False
         if parsed_text:
             cv = (
                 db.query(Cv)
@@ -360,8 +473,120 @@ def update_applicant(
             )
             if cv is not None:
                 cv.parsed_text = parsed_text
+                cv_updated = True
+                changed_fields.append("cv.parsed_text")
                 db.flush()
                 db.refresh(cv)
+
+        new_score = getattr(application, "score", None)
+        new_status = getattr(application, "status", None)
+        orig_ai_score = getattr(application, "ai_score", None)
+        orig_ai_status = getattr(application, "ai_status", None)
+
+        differs_from_ai_score = (
+            orig_ai_score is not None
+            and new_score is not None
+            and abs(float(new_score) - float(orig_ai_score)) > 0.05
+        )
+        differs_from_ai_status = (
+            orig_ai_status is not None
+            and new_status is not None
+            and str(new_status).strip().lower() != str(orig_ai_status).strip().lower()
+        )
+        is_override = (score_changed or status_changed) and (
+            differs_from_ai_score or differs_from_ai_status
+        )
+
+        if score_changed and status_changed:
+            audit_action = (
+                "human_score_and_status_override"
+                if is_override
+                else "human_score_and_status_update"
+            )
+            event_category = "human_intervention"
+        elif score_changed:
+            audit_action = (
+                "human_score_override" if is_override else "human_score_update"
+            )
+            event_category = "human_intervention"
+        elif status_changed:
+            audit_action = (
+                "human_status_override" if is_override else "human_status_update"
+            )
+            event_category = "human_intervention"
+        else:
+            audit_action = "application_updated"
+            event_category = "application_lifecycle"
+
+        cleaned_reason = (override_reason or "").strip()
+        if not cleaned_reason:
+            if score_changed or status_changed:
+                parts = []
+                if score_changed:
+                    parts.append(f"score {prev_score}% -> {new_score}%")
+                if status_changed:
+                    parts.append(f"status {prev_status} -> {new_status}")
+                cleaned_reason = (
+                    f"Recruiter intervened on application ({', '.join(parts)}; "
+                    f"AI baseline: {orig_ai_score}% / {orig_ai_status})."
+                )
+            else:
+                cleaned_reason = (
+                    f"Recruiter updated application details ({', '.join(changed_fields) or 'no field changes'})."
+                )
+
+        resolved_actor = actor_name or (
+            resolve_user_display_name(db, created_by)
+            if isinstance(db, Session)
+            else f"User #{created_by}"
+        )
+
+        record_audit_log(
+            db,
+            actor_type="human",
+            actor_id=created_by,
+            actor_name=resolved_actor,
+            action=audit_action,
+            event_category=event_category,
+            entity_type="application",
+            application_id=getattr(application, "id", applicationId),
+            applicant_id=getattr(applicant, "id", applicantId),
+            job_id=getattr(application, "job_id", None),
+            information_used={
+                "changed_fields": changed_fields,
+                "previous_state": {
+                    "score": prev_score,
+                    "status": prev_status,
+                },
+                "ai_baseline": {
+                    "ai_score": orig_ai_score,
+                    "ai_status": orig_ai_status,
+                },
+                "cv_updated": cv_updated,
+                **(
+                    {"cv_summary": sanitize_cv_for_audit(parsed_text)}
+                    if parsed_text
+                    else {}
+                ),
+            },
+            result_produced={
+                "score": new_score,
+                "status": new_status,
+                "score_changed": score_changed,
+                "status_changed": status_changed,
+                "differs_from_ai": differs_from_ai_score or differs_from_ai_status,
+            },
+            score_before=prev_score,
+            score_after=new_score,
+            status_before=prev_status,
+            status_after=new_status,
+            ai_score=orig_ai_score,
+            ai_status=orig_ai_status,
+            is_human_override=is_override,
+            reason=cleaned_reason,
+            source="backend_api",
+            created_by=created_by,
+        )
 
         db.commit()
         db.refresh(applicant)

@@ -11,6 +11,7 @@ from models.Message import Message
 from models.Department import Department
 from models.n8n_chat_history import N8nChatHistory
 from models.ChatCV import ChatCV
+from models.AiAuditLog import AiAuditLog
 
 __all__ = [
     "User",
@@ -26,5 +27,6 @@ __all__ = [
     "Department",
     "N8nChatHistory",
     "ChatCV",
+    "AiAuditLog",
 ]
 

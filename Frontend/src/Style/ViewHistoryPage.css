@@ -1,0 +1,246 @@
+.audit-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0 0.5rem;
+}
+
+.audit-tabs-bar {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-default);
+    margin-bottom: 1.25rem;
+}
+
+.audit-tab-btn {
+    position: relative;
+    flex: none;
+    background: transparent;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.audit-tab-btn:hover {
+    color: var(--text-primary);
+}
+
+.audit-tab-btn:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.audit-tab-btn[aria-selected="true"] {
+    color: var(--accent-blue-text);
+}
+
+.audit-tab-btn[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--accent-blue);
+}
+
+.audit-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.audit-kpi-card {
+    background: linear-gradient(145deg, var(--bg-card-start), var(--bg-card-end));
+    border: 1px solid var(--border-default);
+    border-radius: 14px;
+    padding: 1rem 1.125rem;
+    box-shadow: var(--shadow-card);
+}
+
+.audit-kpi-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.audit-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.audit-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(150px, 1fr)) auto;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 991.98px) {
+    .audit-filter-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .audit-filter-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
+.audit-table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(640px, 72vh);
+    container-type: inline-size;
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    background-color: var(--bg-surface);
+}
+
+.audit-table-wrapper:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.audit-data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+}
+
+.audit-data-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--bg-table-head);
+}
+
+.audit-data-table th,
+.audit-data-table td {
+    padding: 0.75rem 0.875rem;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+    text-align: left;
+}
+
+.audit-data-table th {
+    font-weight: 600;
+    color: var(--text-strong);
+    white-space: nowrap;
+}
+
+.audit-data-table tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: var(--bg-surface);
+    font-weight: 600;
+}
+
+.audit-data-table tbody tr:hover td,
+.audit-data-table tbody tr:hover th {
+    background-color: var(--bg-surface-subtle);
+}
+
+.audit-json-details summary {
+    cursor: pointer;
+    color: var(--accent-blue-text);
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+
+.audit-json-pre {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.75rem;
+    max-width: 340px;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+@container (width < 760px) {
+    .audit-data-table,
+    .audit-data-table thead,
+    .audit-data-table tbody,
+    .audit-data-table tr,
+    .audit-data-table th,
+    .audit-data-table td {
+        display: block;
+    }
+
+    .audit-data-table thead {
+        display: none;
+    }
+
+    .audit-data-table tr {
+        margin: 0.75rem;
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .audit-data-table tbody th {
+        position: static;
+        background-color: var(--bg-table-head);
+    }
+
+    .audit-data-table td::before {
+        display: block;
+        font-weight: 700;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+    }
+
+    .audit-data-table td:nth-child(2)::before { content: "Who"; }
+    .audit-data-table td:nth-child(3)::before { content: "What"; }
+    .audit-data-table td:nth-child(4)::before { content: "Information Used"; }
+    .audit-data-table td:nth-child(5)::before { content: "Result Produced"; }
+    .audit-data-table td:nth-child(6)::before { content: "Why"; }
+}
+
+.fairness-pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.fairness-pillar-card {
+    background: linear-gradient(145deg, var(--bg-card-start), var(--bg-card-end));
+    border: 1px solid var(--border-default);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow-card);
+}
+
+.fairness-metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.9rem;
+}
+
+.fairness-metric-row:last-child {
+    border-bottom: none;
+}

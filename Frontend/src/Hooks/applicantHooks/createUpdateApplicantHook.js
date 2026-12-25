@@ -20,6 +20,12 @@ export const useCreateApplicant = () => {
             client.invalidateQueries({
                 queryKey: ["dashboard"]
             });
+            client.invalidateQueries({
+                queryKey: ["auditLogs"]
+            });
+            client.invalidateQueries({
+                queryKey: ["fairnessEvaluation"]
+            });
         }
     });
 };
@@ -60,6 +66,15 @@ export const useUpdateApplicant = () => {
             });
             client.invalidateQueries({
                 queryKey: ["dashboard"]
+            });
+            client.invalidateQueries({
+                queryKey: ["auditLogs"]
+            });
+            client.invalidateQueries({
+                queryKey: ["applicationAuditTrail", variables.applicationId]
+            });
+            client.invalidateQueries({
+                queryKey: ["fairnessEvaluation"]
             });
         }
     });

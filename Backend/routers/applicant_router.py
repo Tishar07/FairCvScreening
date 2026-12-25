@@ -94,6 +94,7 @@ async def _parse_create_applicant_request(
             "score": form.get("score") if form.get("score") not in (None, "") else 0.0,
             "status": form.get("status") or "Pending",
             "ai_explanation": form.get("ai_explanation") or None,
+            "override_reason": form.get("override_reason") or None,
             "google_access_token": form.get("google_access_token") or None,
         }
         return CreateApplicantRequest.model_validate(data_dict), uploaded_file
@@ -294,6 +295,10 @@ async def createApplicant(
             score_result["score"],
             score_result["status"],
             ai_explanation=score_result["output"],
+            job_title=getattr(job, "title", None),
+            actor_name=getattr(current_user, "username", None)
+            or getattr(current_user, "email", None),
+            override_reason=applicant.override_reason,
             db=db,
         )
 
@@ -459,11 +464,11 @@ def updateApplicant(
     current_user: User = Depends(get_current_user)
 ):
     try:
-        extra_update_kwargs = (
-            {"score": applicant.score}
-            if applicant.score is not None
-            else {}
-        )
+        extra_update_kwargs = {}
+        if applicant.score is not None:
+            extra_update_kwargs["score"] = applicant.score
+        if applicant.override_reason is not None:
+            extra_update_kwargs["override_reason"] = applicant.override_reason
         updatedApplicant = update_applicant(
             applicationId=applicationId,
             applicantId=applicantId,
