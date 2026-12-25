@@ -9,8 +9,10 @@ import ScoreDistributionComponent from "../Components/DashboardComponent/ScoreDi
 import LatestApplicantTableComponent from "../Components/DashboardComponent/LatestApplicantTableComponent";
 import BarComponent from "../Components/DashboardComponent/BarComponent";
 import { useGetDashboardData } from "../Hooks/dashboardHooks/useDashboard";
+import { useLanguage } from "../Hooks/useLanguage";
 
 function DashboardPage() {
+    const { t } = useLanguage();
     const [months, setMonths] = useState(6);
     const {
         data: dashboardData,
@@ -36,7 +38,7 @@ function DashboardPage() {
                 {isError && (
                     <div className="container-fluid">
                         <div className="alert alert-danger mb-0">
-                            {error?.message || "Failed to load dashboard data."}
+                            {error?.message || t("dashboard.loadError")}
                         </div>
                     </div>
                 )}

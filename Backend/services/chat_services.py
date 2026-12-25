@@ -11,6 +11,7 @@ from core.config import settings
 from models.ChatCV import ChatCV
 from schemas.ocr import OutputFormat
 from services.geminiOcr_services import ocr_service
+from services.translation_service import build_n8n_language_fields
 
 N8N_WEBHOOK = settings.N8N_WEBHOOK
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -112,6 +113,7 @@ async def send_chat_to_n8n(
     session_id: int | str | None = None,
     cv_result_holder: dict[str, Any] | None = None,
     file_path: str | None = None,
+    language: str = "en",
 ):
     cv_data = None
 
@@ -136,6 +138,7 @@ async def send_chat_to_n8n(
         "currentLogUserId": current_log_user_id,
         "cv": cv_data,
         "filePath": file_path,
+        **build_n8n_language_fields(language),
     }
 
     async with httpx.AsyncClient(timeout=120) as client:

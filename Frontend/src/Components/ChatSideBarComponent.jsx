@@ -3,6 +3,7 @@ import { Button, Dropdown, Modal, Spinner } from "react-bootstrap";
 import { Pen, ThreeDotsVertical, Trash } from "react-bootstrap-icons";
 import { toast } from "react-toastify";
 import { useTheme } from "../Hooks/useTheme";
+import { useLanguage } from "../Hooks/useLanguage";
 import { useConversations, useDeleteConversation } from "../Hooks/useChat";
 
 function ChatSideBarComponent({
@@ -11,6 +12,7 @@ function ChatSideBarComponent({
   onNewChat,
 }) {
   const { theme, isDark } = useTheme();
+  const { t } = useLanguage();
   const [itemToDelete, setItemToDelete] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -63,9 +65,9 @@ function ChatSideBarComponent({
       if (deletedId === activeConversationId) {
         onNewChat?.();
       }
-      toast.success("Conversation deleted");
+      toast.success(t("chat.conversationDeleted"));
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Failed to delete conversation");
+      toast.error(err?.response?.data?.detail || t("chat.conversationDeleteFailed"));
     } finally {
       setShowModal(false);
       setItemToDelete(null);
@@ -85,12 +87,12 @@ function ChatSideBarComponent({
           onClick={handleNewChat}
         >
           <Pen />
-          <span>New Chat</span>
+          <span>{t("chat.newChat")}</span>
         </Button>
       </div>
 
       <div className="d-flex flex-column flex-grow-1 min-h-0 mt-4 px-1">
-        <p className="fs-5 fw-bold mb-3 px-1">Recent</p>
+        <p className="fs-5 fw-bold mb-3 px-1">{t("chat.recent")}</p>
 
         <div
           ref={listContainerRef}
@@ -103,13 +105,13 @@ function ChatSideBarComponent({
           {isLoading && (
             <div className="d-flex justify-content-center align-items-center gap-2 text-secondary py-3">
               <Spinner animation="border" size="sm" variant={isDark ? "light" : "dark"} />
-              <span className="small">Loading chats...</span>
+              <span className="small">{t("chat.loadingChats")}</span>
             </div>
           )}
 
           {isError && !isLoading && (
             <p className="text-secondary small fst-italic px-1">
-              Unable to load recent chats
+              {t("chat.unableToLoadChats")}
             </p>
           )}
 
@@ -147,8 +149,8 @@ function ChatSideBarComponent({
                     type="button"
                     className="chat-sidebar-options-btn btn btn-link text-body p-1 border-0 shadow-none d-flex align-items-center"
                     style={{ textDecoration: "none" }}
-                    title="Chat options"
-                    aria-label={`Options for ${item.title}`}
+                    title={t("chat.chatOptions")}
+                    aria-label={t("chat.optionsFor", { title: item.title })}
                   >
                     <ThreeDotsVertical size={14} />
                   </Dropdown.Toggle>
@@ -161,7 +163,7 @@ function ChatSideBarComponent({
                       className="d-flex align-items-center gap-2 text-danger py-1 px-2 rounded-2"
                     >
                       <Trash size={14} />
-                      <span className="small">Delete</span>
+                      <span className="small">{t("common.delete")}</span>
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown>
@@ -173,16 +175,16 @@ function ChatSideBarComponent({
             {isFetchingNextPage && (
               <div className="d-flex justify-content-center align-items-center gap-2 text-secondary py-2">
                 <Spinner animation="border" size="sm" variant={isDark ? "light" : "dark"} />
-                <span className="small">Loading more...</span>
+                <span className="small">{t("common.loading")}</span>
               </div>
             )}
             {!hasNextPage && items.length > 0 && (
               <p className="text-secondary small fst-italic my-2">
-                No more chats
+                {t("chat.noMoreChats")}
               </p>
             )}
             {!isLoading && !isError && items.length === 0 && (
-              <p className="text-secondary small fst-italic">No recent chats</p>
+              <p className="text-secondary small fst-italic">{t("chat.noRecentChats")}</p>
             )}
           </div>
         </div>
@@ -196,12 +198,10 @@ function ChatSideBarComponent({
         contentClassName="border-secondary rounded-4 shadow"
       >
         <Modal.Header closeButton className="border-secondary">
-          <Modal.Title className="fs-6 fw-bold">Delete Chat?</Modal.Title>
+          <Modal.Title className="fs-6 fw-bold">{t("chat.deleteChatTitle")}</Modal.Title>
         </Modal.Header>
         <Modal.Body className="small text-body-secondary">
-          Are you sure you want to delete{" "}
-          <strong className="text-body">"{itemToDelete?.title}"</strong>? This
-          action cannot be undone.
+          {t("chat.deleteChatConfirm", { title: itemToDelete?.title || "" })}
         </Modal.Body>
         <Modal.Footer className="border-secondary pt-2 pb-2">
           <Button
@@ -211,7 +211,7 @@ function ChatSideBarComponent({
             disabled={deleteConversationMutation.isPending}
             className="rounded-pill px-3"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -220,7 +220,7 @@ function ChatSideBarComponent({
             disabled={deleteConversationMutation.isPending}
             className="rounded-pill px-3"
           >
-            {deleteConversationMutation.isPending ? "Deleting..." : "Delete"}
+            {deleteConversationMutation.isPending ? t("common.deleting") : t("common.delete")}
           </Button>
         </Modal.Footer>
       </Modal>

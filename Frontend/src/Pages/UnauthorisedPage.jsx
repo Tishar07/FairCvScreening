@@ -4,22 +4,24 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import ThemisLogo from "../Assets/ThemisLogo.png";
 import { useAuth } from "../Hooks/useAuth";
 import { useTheme } from "../Hooks/useTheme";
+import { useLanguage } from "../Hooks/useLanguage";
 import { getSafeRedirectPath } from "../Services/authServices";
 
 export default function UnauthorisedPage() {
     const { isAuthenticated, isLoading } = useAuth();
     const { isDark } = useTheme();
+    const { t } = useLanguage();
     const location = useLocation();
     const fromLocation = location.state?.from;
     const redirectPath = getSafeRedirectPath(fromLocation);
 
     useEffect(() => {
         const previousTitle = document.title;
-        document.title = "Unauthorised | ThemisCV";
+        document.title = t("unauth.pageTitle");
         return () => {
             document.title = previousTitle;
         };
-    }, []);
+    }, [t]);
 
     if (!isLoading && isAuthenticated) {
         return <Navigate to={redirectPath} replace />;
@@ -53,20 +55,19 @@ export default function UnauthorisedPage() {
                                     }}
                                 >
                                     <i className="bi bi-shield-lock-fill" aria-hidden="true"></i>
-                                    401 · Unauthorised
+                                    {t("unauth.badge")}
                                 </span>
                             </div>
 
-                            <h1 className="h2 fw-bold mb-2">Unauthorised Access</h1>
+                            <h1 className="h2 fw-bold mb-2">{t("unauth.title")}</h1>
 
                             <p className="text-body-secondary mb-4">
-                                You need to sign in to access ThemisCV recruitment
-                                tools and candidate data.
+                                {t("unauth.subtitle")}
                             </p>
 
                             {fromLocation?.pathname && fromLocation.pathname !== "/" && (
                                 <p className="small text-body-secondary mb-4">
-                                    Requested page:{" "}
+                                    {t("unauth.requestedPage")}{" "}
                                     <code>{fromLocation.pathname}</code>
                                 </p>
                             )}
@@ -80,20 +81,20 @@ export default function UnauthorisedPage() {
                                 className="w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-2"
                             >
                                 <i className="bi bi-box-arrow-in-right" aria-hidden="true"></i>
-                                Go to Sign In
+                                {t("unauth.goToSignIn")}
                             </Button>
 
                             <div className="d-flex align-items-center gap-3 my-4">
                                 <hr className="flex-grow-1" />
                                 <span className="text-body-secondary small">
-                                    SECURE ACCESS
+                                    {t("auth.secureAccess")}
                                 </span>
                                 <hr className="flex-grow-1" />
                             </div>
 
                             <p className="text-body-secondary small mb-0">
                                 <i className="bi bi-lock me-2" aria-hidden="true"></i>
-                                Access requires an authenticated Google account.
+                                {t("unauth.requiresGoogle")}
                             </p>
                         </Card.Body>
                     </Card>
@@ -101,8 +102,7 @@ export default function UnauthorisedPage() {
             </main>
 
             <footer className="text-center py-3 text-body-secondary small">
-                © {new Date().getFullYear()} ThemisCV · Fairer recruitment through
-                technology
+                © {new Date().getFullYear()} ThemisCV · {t("auth.footer")}
             </footer>
         </div>
     );

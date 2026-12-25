@@ -15,12 +15,14 @@ import {
 import NavbarComponent from "../Components/NavbarComponent";
 import ChatSideBarComponent from "../Components/ChatSideBarComponent";
 import ChatComponent from "../Components/ChatComponent";
+import { useLanguage } from "../Hooks/useLanguage";
 
 import "../Style/sidebarChat.css";
 
 const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
 
 function ReviewCVPage() {
+    const { t } = useLanguage();
     const [open, setOpen] = useState(true);
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(() =>
@@ -94,7 +96,7 @@ function ReviewCVPage() {
                                 placement="bottom"
                                 overlay={
                                     <Tooltip id="tooltip-chatSide">
-                                        {open ? "Collapse Sidebar" : "Expand Sidebar"}
+                                        {open ? t("review.collapseSidebar") : t("review.expandSidebar")}
                                     </Tooltip>
                                 }
                             >
@@ -102,7 +104,7 @@ function ReviewCVPage() {
                                     variant="outline-secondary"
                                     onClick={() => setOpen(!open)}
                                     aria-expanded={open}
-                                    aria-label={open ? "Collapse Sidebar" : "Expand Sidebar"}
+                                    aria-label={open ? t("review.collapseSidebar") : t("review.expandSidebar")}
                                     className="sidebar-toggle-button d-flex align-items-center justify-content-center"
                                 >
                                     {open ? (
@@ -139,7 +141,7 @@ function ReviewCVPage() {
                     >
                         <Offcanvas.Header closeButton className="chat-mobile-offcanvas-header">
                             <Offcanvas.Title className="fs-6 fw-semibold">
-                                Conversations
+                                {t("review.conversations")}
                             </Offcanvas.Title>
                         </Offcanvas.Header>
                         <Offcanvas.Body className="p-2 d-flex flex-column min-h-0">

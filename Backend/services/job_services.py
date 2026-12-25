@@ -8,7 +8,7 @@ from models.Application import Application
 from models.Applicant import Applicant
 from sqlalchemy.exc import SQLAlchemyError
 from models.Skill import Skill
-from sqlalchemy import func
+from sqlalchemy import String, cast, func, or_
 from schemas.job_skill_schema import SkillJobSchema
 from datetime import datetime, timezone
 
@@ -121,12 +121,42 @@ def get_job_all(db: Session,created_by:int):
 
 
 
-def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
+def get_jobs(
+    db: Session,
+    created_by: int,
+    page: int = 1,
+    page_size: int = 25,
+    search: str | None = None,
+):
+    filters = [
+        Job.created_by == created_by,
+        Department.created_by == created_by,
+        Job.deleted == False,
+        Department.deleted == False,
+    ]
 
-    total_jobs = (db
-        .query(func.count(Job.id))
-        .filter(Job.created_by == created_by , Job.deleted==False)
+    cleaned_search = (search or "").strip()
+    if cleaned_search:
+        pattern = f"%{cleaned_search}%"
+        filters.append(
+            or_(
+                Job.title.ilike(pattern),
+                Job.level.ilike(pattern),
+                Job.location.ilike(pattern),
+                Job.status.ilike(pattern),
+                Job.description.ilike(pattern),
+                Department.name.ilike(pattern),
+                cast(Job.experienceRequired, String).ilike(pattern),
+                cast(Job.numOpenings, String).ilike(pattern),
+            )
+        )
+
+    total_jobs = (
+        db.query(func.count(Job.id))
+        .join(Department, Job.departmentId == Department.id)
+        .filter(*filters)
         .scalar()
+        or 0
     )
 
     skip = (page - 1) * page_size
@@ -134,10 +164,7 @@ def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
     jobs = (
         db.query(Job, Department.name)
         .join(Department, Job.departmentId == Department.id)
-        .filter(
-            Job.created_by == created_by , Department.created_by == created_by,
-            Job.deleted == False ,Department.deleted == False
-        )
+        .filter(*filters)
         .order_by(Job.id.desc())
         .offset(skip)
         .limit(page_size)
@@ -158,6 +185,7 @@ def get_jobs(db: Session,created_by:int, page: int = 1, page_size: int = 25):
                 "departmentId": job.departmentId,
                 "department": department_name,
                 "status": job.status,
+                "createdAt": job.created_at.isoformat() if job.created_at else None,
             }
             for job, department_name in jobs
         ],

@@ -7,6 +7,7 @@ import { PDFViewer } from "@embedpdf/viewer-react";
 import { toast } from "react-toastify";
 
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 import { fetchApplicantCvPdf } from "../../Services/applicantServices";
 import { GOOGLE_DRIVE_SCOPES } from "../../Services/authServices";
 
@@ -41,6 +42,7 @@ const isPointerOutsideRect = (event, element) => {
 
 function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
     const { theme } = useTheme();
+    const { t } = useLanguage();
     const activeAbortRef = useRef(null);
 
     const isLocalPreview = Boolean(localFile);
@@ -54,7 +56,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
         imageUrl: "",
         errorMessage:
             !isLocalPreview && !hasValidDriveUrl
-                ? "No Google Drive CV link is available for this applicant."
+                ? t("apps.pdfNoDriveLink")
                 : "",
         needsDriveAuth: false
     });
@@ -132,8 +134,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                         pdfBytes: null,
                         imageUrl: "",
                         errorMessage:
-                            err.message ||
-                            "Google Drive authorization is required to view this CV.",
+                            err.message || t("apps.pdfAuthRequired"),
                         needsDriveAuth: true
                     });
                 } else {
@@ -142,13 +143,13 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                         pdfBytes: null,
                         imageUrl: "",
                         errorMessage:
-                            err?.message || "Failed to load CV PDF from Google Drive.",
+                            err?.message || t("apps.pdfLoadFailed"),
                         needsDriveAuth: false
                     });
                 }
             }
         },
-        [cvId]
+        [cvId, t]
     );
 
     const startGoogleDriveOAuth = useGoogleOAuthLogin({
@@ -156,18 +157,18 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
         scope: GOOGLE_DRIVE_SCOPES,
         onSuccess: async (tokenResponse) => {
             if (!tokenResponse?.access_token) {
-                toast.error("Google did not return a Drive access token.");
+                toast.error(t("drive.noTokenToast"));
                 return;
             }
             await loadDriveCv(tokenResponse.access_token);
         },
         onError: (errorResponse) => {
             toast.error(
-                errorResponse?.error_description || "Google Drive authorization failed."
+                errorResponse?.error_description || t("drive.authFailedToast")
             );
         },
         onNonOAuthError: () => {
-            toast.info("Google Drive authorization popup was closed.");
+            toast.info(t("drive.popupClosedToast"));
         }
     });
 
@@ -213,9 +214,8 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                     pdfBytes: null,
                     imageUrl: "",
                     errorMessage: err?.isDriveAuthError
-                        ? err.message ||
-                          "Google Drive authorization is required to view this CV."
-                        : err?.message || "Failed to load CV PDF from Google Drive.",
+                        ? err.message || t("apps.pdfAuthRequired")
+                        : err?.message || t("apps.pdfLoadFailed"),
                     needsDriveAuth: Boolean(err?.isDriveAuthError)
                 });
             });
@@ -223,7 +223,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
         return () => {
             controller.abort();
         };
-    }, [isLocalPreview, hasValidDriveUrl, cvId]);
+    }, [isLocalPreview, hasValidDriveUrl, cvId, t]);
 
     if (isLocalPreview) {
         if (isPdfFile(localFile)) {
@@ -245,7 +245,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                 <div className="cv-pdf-image-wrapper">
                     <img
                         src={localImageUrl}
-                        alt={`CV preview for ${applicantName || "applicant"}`}
+                        alt={t("apps.pdfPreviewAlt", { name: applicantName || "applicant" })}
                         className="cv-pdf-image-preview"
                     />
                 </div>
@@ -254,7 +254,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
         return (
             <div className="cv-pdf-dialog-state">
                 <div className="alert alert-warning mb-0 text-center" role="alert">
-                    Unsupported CV file format for inline preview.
+                    {t("apps.pdfUnsupportedFormat")}
                 </div>
             </div>
         );
@@ -264,7 +264,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
         return (
             <div className="cv-pdf-dialog-state" role="status">
                 <Spinner animation="border" role="status" />
-                <span>Loading CV from Google Drive...</span>
+                <span>{t("apps.pdfLoading")}</span>
             </div>
         );
     }
@@ -281,7 +281,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                             size="sm"
                             onClick={() => startGoogleDriveOAuth()}
                         >
-                            Connect Google Drive &amp; View PDF
+                            {t("apps.pdfConnectDrive")}
                         </Button>
                     ) : (
                         cvId && (
@@ -291,7 +291,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
                                 size="sm"
                                 onClick={() => loadDriveCv()}
                             >
-                                Retry
+                                {t("common.retry")}
                             </Button>
                         )
                     )}
@@ -305,7 +305,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
             <div className="cv-pdf-image-wrapper">
                 <img
                     src={driveState.imageUrl}
-                    alt={`CV preview for ${applicantName || "applicant"}`}
+                    alt={t("apps.pdfPreviewAlt", { name: applicantName || "applicant" })}
                     className="cv-pdf-image-preview"
                 />
             </div>
@@ -329,7 +329,7 @@ function CvPdfViewerBody({ cvId, driveFileUrl, localFile, applicantName }) {
 
     return (
         <div className="cv-pdf-dialog-state">
-            <span>No PDF available to display.</span>
+            <span>{t("apps.pdfNoPdf")}</span>
         </div>
     );
 }
@@ -342,6 +342,7 @@ export default function CvPdfViewerModal({
     localFile = null,
     applicantName = ""
 }) {
+    const { t } = useLanguage();
     const titleId = useId();
     const dialogRef = useRef(null);
     const pressedOutsideRef = useRef(false);
@@ -361,7 +362,7 @@ export default function CvPdfViewerModal({
 
     const isLocalPreview = Boolean(localFile);
     const subtitle = isLocalPreview
-        ? localFile?.name || "Selected CV"
+        ? localFile?.name || t("apps.pdfSelectedCv")
         : applicantName
           ? `${applicantName} — Google Drive`
           : "Google Drive";
@@ -394,7 +395,7 @@ export default function CvPdfViewerModal({
                     <FileEarmarkPdf size={20} className="flex-shrink-0" aria-hidden="true" />
                     <div className="min-w-0">
                         <h1 id={titleId} className="cv-pdf-dialog-title">
-                            CV Preview
+                            {t("apps.pdfTitle")}
                         </h1>
                         <div className="cv-pdf-dialog-subtitle text-truncate">
                             {!isLocalPreview && (
@@ -413,7 +414,7 @@ export default function CvPdfViewerModal({
                     type="button"
                     className="cv-pdf-dialog-close"
                     onClick={onClose}
-                    aria-label="Close CV preview"
+                    aria-label={t("apps.pdfCloseAria")}
                     autoFocus
                 >
                     <XLg size={16} aria-hidden="true" />

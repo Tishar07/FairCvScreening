@@ -144,11 +144,22 @@ def get_department_stats(created_by: int, db: Session):
         raise
 
 
-def get_departments(db: Session, created_by: int, page: int = 1, page_size: int = 25):
+def get_departments(
+    db: Session,
+    created_by: int,
+    page: int = 1,
+    page_size: int = 25,
+    search: str | None = None,
+):
     try:
+        filters = [Department.created_by == created_by, Department.deleted == False]
+        cleaned_search = (search or "").strip()
+        if cleaned_search:
+            filters.append(Department.name.ilike(f"%{cleaned_search}%"))
+
         total_departments = (
             db.query(func.count(Department.id))
-            .filter(Department.created_by == created_by, Department.deleted == False)
+            .filter(*filters)
             .scalar()
             or 0
         )
@@ -175,7 +186,7 @@ def get_departments(db: Session, created_by: int, page: int = 1, page_size: int 
                 func.coalesce(job_counts.c.active_jobs_count, 0).label("active_jobs_count"),
             )
             .outerjoin(job_counts, job_counts.c.department_id == Department.id)
-            .filter(Department.created_by == created_by, Department.deleted == False)
+            .filter(*filters)
             .order_by(Department.id.desc())
             .offset(skip)
             .limit(page_size)

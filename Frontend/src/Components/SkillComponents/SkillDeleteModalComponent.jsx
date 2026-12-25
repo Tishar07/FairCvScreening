@@ -1,5 +1,6 @@
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function SkillDeleteModalComponent({
     skillId,
@@ -9,17 +10,19 @@ export default function SkillDeleteModalComponent({
     onDelete,
     isDeleting
 }) {
+    const { t } = useLanguage();
+
     return (
         <Modal show={show} onHide={onHide} centered>
             <Modal.Header closeButton>
-                <Modal.Title>Delete Skill</Modal.Title>
+                <Modal.Title>{t("skills.deleteTitle")}</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-                Are you sure you want to delete <strong>{skillName}</strong>?
+                {t("skills.deleteConfirm", { name: skillName || "" })}
 
                 <p className="text-danger mt-2 mb-0">
-                    This action cannot be undone.
+                    {t("skills.deleteIrreversible")}
                 </p>
             </Modal.Body>
 
@@ -30,7 +33,7 @@ export default function SkillDeleteModalComponent({
                     onClick={onHide}
                     disabled={isDeleting}
                 >
-                    Cancel
+                    {t("common.cancel")}
                 </Button>
 
                 <Button
@@ -39,7 +42,7 @@ export default function SkillDeleteModalComponent({
                     onClick={() => onDelete(skillId)}
                     disabled={isDeleting}
                 >
-                    {isDeleting ? "Deleting..." : "Delete"}
+                    {isDeleting ? t("common.deleting") : t("common.delete")}
                 </Button>
             </Modal.Footer>
         </Modal>

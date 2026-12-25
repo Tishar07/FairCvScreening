@@ -7,6 +7,7 @@ import {BrowserRouter} from "react-router-dom"
 import {GoogleOAuthProvider} from "@react-oauth/google"
 import "../src/Style/pageTheme.css"
 import { ThemeProvider } from "./Context/ThemeProvider.jsx"
+import { LanguageProvider } from "./Context/LanguageProvider.jsx"
 import { AuthProvider } from "./Context/AuthProvider.jsx"
 
 const queryClient = new QueryClient();
@@ -17,11 +18,13 @@ createRoot(document.getElementById('root')).render(
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <AuthProvider>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
-          </AuthProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                <App />
+              </BrowserRouter>
+            </AuthProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </GoogleOAuthProvider>

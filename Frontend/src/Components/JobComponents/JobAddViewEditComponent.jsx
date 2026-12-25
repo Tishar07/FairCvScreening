@@ -21,11 +21,12 @@ import "react-toastify/dist/ReactToastify.css";
 import "../../Style/JobAddViewEditComponent.css";
 import JobApplicantsTablePanel from "./JobApplicantsTablePanel";
 import JobFormStatsPanel from "./JobFormStatsPanel";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 const EDIT_TABS = [
-    { id: "details", label: "Job Details", icon: "bi-briefcase" },
-    { id: "applicants", label: "Applicants", icon: "bi-people" },
-    { id: "stats", label: "Stats", icon: "bi-bar-chart-line" }
+    { id: "details", labelKey: "jobs.tabDetails", icon: "bi-briefcase" },
+    { id: "applicants", labelKey: "jobs.tabApplicants", icon: "bi-people" },
+    { id: "stats", labelKey: "jobs.tabStats", icon: "bi-bar-chart-line" }
 ];
 
 const IMPORTANCE_WEIGHTS = {
@@ -54,6 +55,7 @@ function JobModalForm({
     jobApplicationsError,
     handleClose
 }) {
+    const { t } = useLanguage();
     const updateJobMutation = useUpdateJob();
     const createJob = useCreateJob();
     const parseJobTextMutation = useParseJobText();
@@ -122,12 +124,12 @@ function JobModalForm({
         const skill = skillOptions.find((s) => String(s.id) === String(selectedSkill));
 
         if (!skill) {
-            toast.error("Please select a valid skill.");
+            toast.error(t("jobs.selectValidSkillToast"));
             return;
         }
 
         if (skills.some((s) => Number(s.id) === Number(skill.id))) {
-            toast.warning("This skill has already been added.");
+            toast.warning(t("jobs.duplicateSkillToast"));
             return;
         }
 
@@ -169,7 +171,7 @@ function JobModalForm({
 
     const handleParseJobText = () => {
         if (!pastedJobText.trim()) {
-            toast.warning("Please paste a job posting before extracting.");
+            toast.warning(t("jobs.aiPasteEmptyWarn"));
             return;
         }
 
@@ -217,26 +219,29 @@ function JobModalForm({
 
                 if (createdList.length > 0) {
                     toast.success(
-                        `Job details filled! Created ${createdList.length} new skill(s): ${createdList.join(", ")}`
+                        t("jobs.aiFilledCreatedToast", {
+                            count: createdList.length,
+                            skills: createdList.join(", ")
+                        })
                     );
                 } else {
-                    toast.success("Job details extracted and filled!");
+                    toast.success(t("jobs.aiFilledToast"));
                 }
 
                 if (parsed?.departmentName && parsed?.departmentId == null) {
                     toast.info(
-                        `Detected department "${parsed.departmentName}" — please select a matching department.`
+                        t("jobs.aiDeptHintToast", { dept: parsed.departmentName })
                     );
                 }
 
                 if (Array.isArray(parsed?.skippedSkills) && parsed.skippedSkills.length > 0) {
                     toast.warning(
-                        `Skipped reserved skill(s): ${parsed.skippedSkills.join(", ")}`
+                        t("jobs.aiSkippedSkillsToast", { skills: parsed.skippedSkills.join(", ") })
                     );
                 }
             },
             onError: (err) => {
-                toast.error(err.message || "Failed to extract job details from text.");
+                toast.error(err.message || t("jobs.aiExtractErrorToast"));
             }
         });
     };
@@ -283,23 +288,23 @@ function JobModalForm({
                 { jobId: jobId, jobData: jobData },
                 {
                     onSuccess: () => {
-                        toast.success("Job updated successfully!");
+                        toast.success(t("jobs.updatedToast"));
                         handleClose();
                     },
                     onError: (err) => {
-                        toast.error(err.message || "Failed to update job.");
+                        toast.error(err.message || t("jobs.updateFailedToast"));
                     }
                 }
             );
         } else {
             createJob.mutate(jobData, {
                 onSuccess: () => {
-                    toast.success("Job created successfully!");
+                    toast.success(t("jobs.createdToast"));
                     handleClose();
                 },
                 onError: (err) => {
                     toast.error(
-                        err.response?.data?.detail || err.message || "Failed to create job."
+                        err.response?.data?.detail || err.message || t("jobs.createFailedToast")
                     );
                 }
             });
@@ -334,7 +339,7 @@ function JobModalForm({
                 {isEditView && (
                     <div
                         role="tablist"
-                        aria-label="Job form sections"
+                        aria-label={t("jobs.tabsAria")}
                         className="job-form-tablist"
                     >
                         {EDIT_TABS.map((tab, index) => {
@@ -355,7 +360,7 @@ function JobModalForm({
                                     onKeyDown={(e) => handleTabKeyDown(e, index)}
                                 >
                                     <i className={`bi ${tab.icon}`} aria-hidden="true"></i>
-                                    <span>{tab.label}</span>
+                                    <span>{t(tab.labelKey)}</span>
                                     {tab.id === "applicants" && (
                                         <span className="job-form-tab-count">
                                             {isJobApplicationsLoading ? "…" : totalApplicants}
@@ -377,13 +382,13 @@ function JobModalForm({
                     {isEditView && isJobLoading && (
                         <div className="d-flex align-items-center gap-2 text-muted mb-3">
                             <Spinner animation="border" size="sm" />
-                            <span>Loading job details...</span>
+                            <span>{t("jobs.loadingDetails")}</span>
                         </div>
                     )}
 
                     {isEditView && isJobError && (
                         <div className="alert alert-danger">
-                            {jobError?.message || "Failed to load job details"}
+                            {jobError?.message || t("jobs.loadDetailsError")}
                         </div>
                     )}
 
@@ -392,7 +397,7 @@ function JobModalForm({
                         <div className="job-ai-paste-header">
                             <div className="job-ai-paste-title">
                                 <i className="bi bi-stars" aria-hidden="true"></i>
-                                <span>AI Job Auto-Fill</span>
+                                <span>{t("jobs.aiPasteTitle")}</span>
                             </div>
                             <Button
                                 variant="outline-secondary"
@@ -401,7 +406,7 @@ function JobModalForm({
                                 aria-expanded={showAiPasteBox}
                                 onClick={() => setShowAiPasteBox((prev) => !prev)}
                             >
-                                {showAiPasteBox ? "Hide" : "Paste Job Text"}
+                                {showAiPasteBox ? t("jobs.aiHideBtn") : t("jobs.aiShowBtn")}
                             </Button>
                         </div>
 
@@ -409,12 +414,12 @@ function JobModalForm({
                             <div className="mt-2">
                                 <Form.Group controlId="jobAiPasteInput">
                                     <Form.Label className="small text-muted mb-1">
-                                        Paste raw job text and let Gemini 2.5 Flash Lite fill job details and create any missing skills.
+                                        {t("jobs.aiPasteHelp")}
                                     </Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={4}
-                                        placeholder="Paste job posting text here..."
+                                        placeholder={t("jobs.aiPastePh")}
                                         value={pastedJobText}
                                         onChange={(e) => setPastedJobText(e.target.value)}
                                         disabled={parseJobTextMutation.isPending}
@@ -439,7 +444,7 @@ function JobModalForm({
                                                     size="sm"
                                                     className="me-2"
                                                 />
-                                                Extracting...
+                                                {t("jobs.aiExtracting")}
                                             </>
                                         ) : (
                                             <>
@@ -447,7 +452,7 @@ function JobModalForm({
                                                     className="bi bi-magic me-1"
                                                     aria-hidden="true"
                                                 ></i>
-                                                Auto-Fill Job Details
+                                                {t("jobs.aiAutoFillBtn")}
                                             </>
                                         )}
                                     </Button>
@@ -463,14 +468,14 @@ function JobModalForm({
                                                 setCreatedAiSkills([]);
                                             }}
                                         >
-                                            Clear
+                                            {t("common.clear")}
                                         </Button>
                                     )}
                                 </div>
 
                                 {createdAiSkills.length > 0 && (
                                     <div className="mt-2 small text-success">
-                                        Created new skill(s):{" "}
+                                        {t("jobs.aiCreatedSkills")}{" "}
                                         {createdAiSkills.map((skillName) => (
                                             <Badge
                                                 key={skillName}
@@ -488,10 +493,10 @@ function JobModalForm({
 
                     {/* Title */}
                     <Form.Group controlId="jobTitleInput">
-                        <Form.Label>Title</Form.Label>
+                        <Form.Label>{t("jobs.titleLabel")}</Form.Label>
                         <Form.Control
                             type="text"
-                            placeholder="Enter title"
+                            placeholder={t("jobs.titlePh")}
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             required
@@ -500,11 +505,11 @@ function JobModalForm({
 
                     {/* Description */}
                     <Form.Group className="mt-3" controlId="jobDescriptionInput">
-                        <Form.Label>Description</Form.Label>
+                        <Form.Label>{t("jobs.descriptionLabel")}</Form.Label>
                         <Form.Control
                             as="textarea"
                             rows={6}
-                            placeholder="Write your job description."
+                            placeholder={t("jobs.descriptionPh")}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             required
@@ -513,11 +518,11 @@ function JobModalForm({
 
                     {/* Department */}
                     <Form.Group className="mt-3" controlId="jobDepartmentSelect">
-                        <Form.Label>Department</Form.Label>
+                        <Form.Label>{t("jobs.departmentLabel")}</Form.Label>
 
                         {isError ? (
                             <p className="text-danger">
-                                Failed to load departments: {error.message}
+                                {t("jobs.deptLoadError", { error: error.message })}
                             </p>
                         ) : (
                             <Form.Select
@@ -527,7 +532,7 @@ function JobModalForm({
                                 required
                             >
                                 <option value="">
-                                    {isLoading ? "Loading departments..." : "Select Department"}
+                                    {isLoading ? t("jobs.loadingDepartments") : t("jobs.selectDepartment")}
                                 </option>
 
                                 {departmentList?.map((department) => (
@@ -541,7 +546,7 @@ function JobModalForm({
 
                     {/* Skills */}
                     <Form.Group className="mt-3" controlId="jobSkillsSelect">
-                        <Form.Label>Required Skills</Form.Label>
+                        <Form.Label>{t("jobs.requiredSkillsLabel")}</Form.Label>
 
                         <div className="job-skill-add-row">
                             <Form.Select
@@ -549,14 +554,14 @@ function JobModalForm({
                                 value={selectedSkill}
                                 onChange={(e) => setSelectedSkill(e.target.value)}
                                 disabled={isSkillsLoading || isSkillsError}
-                                aria-label="Select skill"
+                                aria-label={t("jobs.selectSkillAria")}
                             >
                                 <option value="">
                                     {isSkillsLoading
-                                        ? "Loading Skills..."
+                                        ? t("jobs.loadingSkills")
                                         : isSkillsError
-                                          ? "Failed to load skills"
-                                          : "Select Skill"}
+                                          ? t("jobs.skillsLoadError")
+                                          : t("jobs.selectSkill")}
                                 </option>
                                 {!isSkillsLoading &&
                                     !isSkillsError &&
@@ -571,11 +576,11 @@ function JobModalForm({
                                 className="job-skill-importance"
                                 value={importance}
                                 onChange={(e) => setImportance(e.target.value)}
-                                aria-label="Select skill importance"
+                                aria-label={t("jobs.selectImportanceAria")}
                             >
-                                <option value="Required">Required (5)</option>
-                                <option value="Preferred">Preferred (3)</option>
-                                <option value="Nice to have">Nice to have (2)</option>
+                                <option value="Required">{t("jobs.importance.Required")} (5)</option>
+                                <option value="Preferred">{t("jobs.importance.Preferred")} (3)</option>
+                                <option value="Nice to have">{t("jobs.importance.Nice to have")} (2)</option>
                             </Form.Select>
 
                             <Button
@@ -587,7 +592,7 @@ function JobModalForm({
                                     skills.some((s) => s.id === Number(selectedSkill))
                                 }
                             >
-                                Add
+                                {t("common.add")}
                             </Button>
                         </div>
                     </Form.Group>
@@ -596,7 +601,7 @@ function JobModalForm({
                     {skills.length > 0 && (
                         <Form.Group className="mt-3">
                             <Form.Label>
-                                Selected Skills ({skills.length})
+                                {t("jobs.selectedSkillsCount", { count: skills.length })}
                             </Form.Label>
 
                             {skills.map((skill) => (
@@ -616,11 +621,11 @@ function JobModalForm({
                                                       : "secondary"
                                             }
                                         >
-                                            {skill.importance}
+                                            {t(`jobs.importance.${skill.importance}`)}
                                         </Badge>
 
                                         <Badge bg="info" text="dark">
-                                            Weight: {skill.weight}
+                                            {t("jobs.weightBadge", { weight: skill.weight })}
                                         </Badge>
                                     </div>
 
@@ -628,7 +633,7 @@ function JobModalForm({
                                         <Form.Select
                                             size="sm"
                                             className="job-skill-row-importance"
-                                            aria-label={`Importance for ${skill.name}`}
+                                            aria-label={t("jobs.importanceForAria", { skill: skill.name })}
                                             value={skill.importance}
                                             onChange={(e) =>
                                                 handleSkillImportanceChange(
@@ -637,10 +642,10 @@ function JobModalForm({
                                                 )
                                             }
                                         >
-                                            <option value="Required">Required (5)</option>
-                                            <option value="Preferred">Preferred (3)</option>
+                                            <option value="Required">{t("jobs.importance.Required")} (5)</option>
+                                            <option value="Preferred">{t("jobs.importance.Preferred")} (3)</option>
                                             <option value="Nice to have">
-                                                Nice to have (2)
+                                                {t("jobs.importance.Nice to have")} (2)
                                             </option>
                                         </Form.Select>
 
@@ -650,7 +655,7 @@ function JobModalForm({
                                             type="button"
                                             onClick={() => handleRemoveSkill(skill.id)}
                                         >
-                                            Remove
+                                            {t("common.remove")}
                                         </Button>
                                     </div>
                                 </div>
@@ -660,10 +665,10 @@ function JobModalForm({
 
                     {/* Location */}
                     <Form.Group className="mt-3" controlId="jobLocationInput">
-                        <Form.Label>Location</Form.Label>
+                        <Form.Label>{t("jobs.locationLabel")}</Form.Label>
                         <Form.Control
                             type="text"
-                            placeholder="Enter Location"
+                            placeholder={t("jobs.locationPh")}
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
                             required
@@ -672,24 +677,24 @@ function JobModalForm({
 
                     {/* Level */}
                     <Form.Group className="mt-3" controlId="jobLevelSelect">
-                        <Form.Label>Level</Form.Label>
+                        <Form.Label>{t("jobs.levelLabel")}</Form.Label>
 
                         <Form.Select
                             value={level}
                             onChange={(e) => setLevel(e.target.value)}
                             required
                         >
-                            <option value="">Select Level</option>
-                            <option value="Senior">Senior</option>
-                            <option value="Mid">Mid</option>
-                            <option value="Junior">Junior</option>
-                            <option value="Internship">Internship</option>
+                            <option value="">{t("jobs.selectLevel")}</option>
+                            <option value="Senior">{t("jobs.level.Senior")}</option>
+                            <option value="Mid">{t("jobs.level.Mid")}</option>
+                            <option value="Junior">{t("jobs.level.Junior")}</option>
+                            <option value="Internship">{t("jobs.level.Internship")}</option>
                         </Form.Select>
                     </Form.Group>
 
                     {/* Number of openings */}
                     <Form.Group className="mt-3" controlId="jobOpeningsInput">
-                        <Form.Label>Number of Openings</Form.Label>
+                        <Form.Label>{t("jobs.openingsLabel")}</Form.Label>
                         <Form.Control
                             type="number"
                             min="1"
@@ -702,7 +707,7 @@ function JobModalForm({
 
                     {/* Experience */}
                     <Form.Group className="mt-3" controlId="jobExperienceInput">
-                        <Form.Label>Experience Required (Years)</Form.Label>
+                        <Form.Label>{t("jobs.experienceLabel")}</Form.Label>
                         <Form.Control
                             type="number"
                             min="0"
@@ -716,11 +721,11 @@ function JobModalForm({
 
                     {/* Education */}
                     <Form.Group className="mt-3" controlId="jobEducationInput">
-                        <Form.Label>Education</Form.Label>
+                        <Form.Label>{t("jobs.educationLabel")}</Form.Label>
                         <Form.Control
                             type="text"
                             list="job-education-options"
-                            placeholder="e.g., Bachelor's Degree in Computer Science"
+                            placeholder={t("jobs.educationPh")}
                             value={education}
                             onChange={(e) => setEducation(e.target.value)}
                         />
@@ -771,7 +776,7 @@ function JobModalForm({
 
             <Modal.Footer>
                 <Button variant="secondary" type="button" onClick={handleClose}>
-                    Close
+                    {t("common.close")}
                 </Button>
 
                 <Button
@@ -788,11 +793,11 @@ function JobModalForm({
                 >
                     {createJob.isPending || updateJobMutation.isPending
                         ? isEditView
-                            ? "Updating..."
-                            : "Creating..."
+                            ? t("common.updating")
+                            : t("common.creating")
                         : isEditView
-                          ? "Update Job"
-                          : "Create Job"}
+                          ? t("jobs.updateBtn")
+                          : t("jobs.createSubmitBtn")}
                 </Button>
             </Modal.Footer>
         </Form>
@@ -805,6 +810,7 @@ export default function JobAddViewEditComponent({
     isEditView = false,
     jobId = null
 }) {
+    const { t } = useLanguage();
     const {
         data: jobDetails,
         isLoading: isJobLoading,
@@ -830,7 +836,9 @@ export default function JobAddViewEditComponent({
         >
             <Modal.Header closeButton>
                 <Modal.Title className="fw-bold">
-                    {isEditView ? `Edit Job${title ? ` — ${title}` : ""}` : "Create Job"}
+                    {isEditView
+                        ? `${t("jobs.modalEditTitle")}${title ? ` — ${title}` : ""}`
+                        : t("jobs.modalCreateTitle")}
                 </Modal.Title>
             </Modal.Header>
 

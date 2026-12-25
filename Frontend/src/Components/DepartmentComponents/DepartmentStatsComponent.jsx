@@ -1,8 +1,9 @@
 import { Card, Row, Col } from "react-bootstrap";
 import { ArrowDownRight, ArrowUpRight } from "react-bootstrap-icons";
 import { useGetDepartmentStats } from "../../Hooks/departmentHooks/useDepartments";
+import { useLanguage } from "../../Hooks/useLanguage";
 
-function DepartmentStats({ title, value, percentage, color }) {
+function DepartmentStats({ title, value, percentage, color, vsLastMonthLabel }) {
     const isNegative = String(percentage).startsWith("-");
 
     return (
@@ -51,7 +52,7 @@ function DepartmentStats({ title, value, percentage, color }) {
                     </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
-                        vs last month
+                        {vsLastMonthLabel}
                     </span>
                 </Card.Text>
             </Card.Body>
@@ -60,31 +61,32 @@ function DepartmentStats({ title, value, percentage, color }) {
 }
 
 export default function DepartmentStatsComponent() {
+    const { t } = useLanguage();
     const { data: stats, isLoading, isError, error } = useGetDepartmentStats();
 
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load department overview stats"}
+                {error?.message || t("depts.statsLoadError")}
             </div>
         );
     }
 
     const departmentData = [
         {
-            title: "Total Departments",
+            title: t("depts.statTotal"),
             value: isLoading ? "..." : (stats?.totalDepartments ?? 0),
             percentage: isLoading ? "..." : (stats?.totalDepartmentsChange ?? "0.0%"),
             color: "#0d6efd"
         },
         {
-            title: "Active Departments",
+            title: t("depts.statActive"),
             value: isLoading ? "..." : (stats?.activeDepartments ?? 0),
             percentage: isLoading ? "..." : (stats?.activeDepartmentsChange ?? "0.0%"),
             color: "#00c853"
         },
         {
-            title: "Unused Departments",
+            title: t("depts.statUnused"),
             value: isLoading ? "..." : (stats?.unusedDepartments ?? 0),
             percentage: isLoading ? "..." : (stats?.unusedDepartmentsChange ?? "0.0%"),
             color: "#ffc107"
@@ -95,7 +97,7 @@ export default function DepartmentStatsComponent() {
         <Row className="g-4">
             {departmentData.map((item) => (
                 <Col key={item.title} xs={12} sm={6} lg={3}>
-                    <DepartmentStats {...item} />
+                    <DepartmentStats {...item} vsLastMonthLabel={t("dashboard.vsLastMonth")} />
                 </Col>
             ))}
         </Row>

@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import httpx
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -35,6 +35,11 @@ from services.conversation_services import (
     save_chat_turn,
 )
 from services.google_drive_service import GoogleDriveError, upload_pending_chat_cvs
+from services.translation_service import (
+    get_language_info,
+    resolve_request_language,
+    translation_service,
+)
 from services.user_service import get_current_user
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -264,6 +269,7 @@ async def _scan_single_uploaded_file(
     current_user_id: int,
     db: Session,
     raise_on_error: bool,
+    language: str = "en",
 ) -> tuple[dict[str, Any], Any, int | None]:
     uploaded_file_name = getattr(upload_file, "filename", None) or "uploaded_file"
     pdf_upload = is_pdf_upload(upload_file)
@@ -304,6 +310,7 @@ async def _scan_single_uploaded_file(
             "session_id": session_id,
             "file": upload_file,
             "cv_result_holder": cv_result_holder,
+            "language": language,
         }
         if pdf_upload:
             n8n_kwargs["file_path"] = saved_file_path
@@ -386,16 +393,23 @@ async def _scan_single_uploaded_file(
             _cleanup_saved_file(saved_file_path)
             raise
 
-    output_text = extract_n8n_output(n8n_response)
+    raw_output_text = extract_n8n_output(n8n_response)
+    prepared = translation_service.prepare_output_and_audit(raw_output_text, language)
+    output_text = prepared["display_text"]
+    result_entry: dict[str, Any] = {
+        "file_name": uploaded_file_name,
+        "status": "scanned",
+        "chat_cv_id": chat_cv_id,
+        "cv_data": cv_result_holder.get("cv_data"),
+        "output": output_text,
+        "error": None,
+    }
+    if language != "en":
+        result_entry["canonical_english"] = prepared["canonical_english"]
+        result_entry["language"] = prepared["language"]
+        result_entry["language_name"] = prepared["language_name"]
     return (
-        {
-            "file_name": uploaded_file_name,
-            "status": "scanned",
-            "chat_cv_id": chat_cv_id,
-            "cv_data": cv_result_holder.get("cv_data"),
-            "output": output_text,
-            "error": None,
-        },
+        result_entry,
         n8n_response,
         chat_cv_id,
     )
@@ -412,6 +426,7 @@ def _persist_scan_turn(
     results: list[dict[str, Any]],
     n8n_responses: list[Any],
     created_chat_cv_ids: list[int],
+    language: str = "en",
 ) -> tuple[str, Any]:
     if len(upload_files) <= 1:
         uploaded_file_name = (
@@ -419,12 +434,36 @@ def _persist_scan_turn(
             if upload_files
             else None
         )
-        output_text = (
-            results[0]["output"]
-            if results
-            else extract_n8n_output(n8n_responses[0])
-        )
-        n8n_response = n8n_responses[0]
+        if results:
+            output_text = results[0]["output"]
+            n8n_response = n8n_responses[0]
+            canonical_english = results[0].get("canonical_english")
+        else:
+            raw_output = extract_n8n_output(n8n_responses[0])
+            prepared = translation_service.prepare_output_and_audit(raw_output, language)
+            output_text = prepared["display_text"]
+            canonical_english = prepared["canonical_english"]
+            n8n_response = n8n_responses[0]
+
+        ai_data_to_save = n8n_response
+        if language != "en":
+            lang_info = get_language_info(language)
+            if isinstance(n8n_response, dict):
+                ai_data_to_save = {
+                    **n8n_response,
+                    "language": lang_info["code"],
+                    "language_name": lang_info["name"],
+                    "canonical_english": canonical_english,
+                }
+            else:
+                ai_data_to_save = {
+                    "output": output_text,
+                    "raw": n8n_response,
+                    "language": lang_info["code"],
+                    "language_name": lang_info["name"],
+                    "canonical_english": canonical_english,
+                }
+
         save_chat_turn(
             db=db,
             conversation_id=session_id,
@@ -433,9 +472,9 @@ def _persist_scan_turn(
             ai_output=output_text,
             file_name=uploaded_file_name,
             job_id=job_id,
-            ai_data=n8n_response,
+            ai_data=ai_data_to_save,
         )
-        return output_text, n8n_response
+        return output_text, ai_data_to_save
 
     file_names = [
         getattr(item, "filename", None) or f"Document {idx}"
@@ -447,10 +486,14 @@ def _persist_scan_turn(
         for item in results
         if item.get("status") == "scanned" and item.get("output") is not None
     ]
-    ai_data = {
+    ai_data: dict[str, Any] = {
         "batch_outputs": batch_outputs,
         "results": results,
     }
+    if language != "en":
+        lang_info = get_language_info(language)
+        ai_data["language"] = lang_info["code"]
+        ai_data["language_name"] = lang_info["name"]
     extra_user_data = {"chat_cv_ids": created_chat_cv_ids} if created_chat_cv_ids else None
     save_chat_turn(
         db=db,
@@ -473,6 +516,7 @@ async def _send_text_only_to_n8n(
     job_id: int | None,
     current_user_id: int,
     session_id: int,
+    language: str = "en",
 ) -> Any:
     try:
         return await send_chat_to_n8n(
@@ -481,6 +525,7 @@ async def _send_text_only_to_n8n(
             current_log_user_id=current_user_id,
             session_id=session_id,
             file=None,
+            language=language,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -501,12 +546,17 @@ async def send_chat(
     message: str = Form(""),
     job_id: Optional[int] = Form(None),
     session_id: Optional[int] = Form(None),
+    language: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     files: Optional[list[UploadFile]] = File(None),
+    x_app_language: Optional[str] = Header(None, alias="X-App-Language"),
+    accept_language: Optional[str] = Header(None, alias="Accept-Language"),
     db: Session = Depends(get_db),
     current_log_user: User = Depends(get_current_user),
 ):
     current_log_user_id = current_log_user.id
+    effective_lang = resolve_request_language(language, x_app_language, accept_language)
+    lang_info = get_language_info(effective_lang)
     cleaned_message = (message or "").strip()
     upload_files = _collect_uploaded_files(file, files)
 
@@ -534,6 +584,7 @@ async def send_chat(
             job_id=job_id,
             current_user_id=current_log_user_id,
             session_id=session_id,
+            language=effective_lang,
         )
         n8n_responses.append(n8n_response)
     else:
@@ -547,6 +598,7 @@ async def send_chat(
                 current_user_id=current_log_user_id,
                 db=db,
                 raise_on_error=raise_on_error,
+                language=effective_lang,
             )
             results.append(file_result)
             if n8n_resp is not None:
@@ -571,6 +623,7 @@ async def send_chat(
         results=results,
         n8n_responses=n8n_responses,
         created_chat_cv_ids=created_chat_cv_ids,
+        language=effective_lang,
     )
 
     drive_upload = _sync_uploaded_chat_cvs_to_drive(
@@ -587,6 +640,8 @@ async def send_chat(
         chat_cv_ids=created_chat_cv_ids,
         results=[ChatFileScanResult(**item) for item in results],
         drive_upload=drive_upload,
+        language=lang_info["code"],
+        language_name=lang_info["name"],
     )
 
 
@@ -595,12 +650,17 @@ async def send_chat_stream(
     message: str = Form(""),
     job_id: Optional[int] = Form(None),
     session_id: Optional[int] = Form(None),
+    language: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     files: Optional[list[UploadFile]] = File(None),
+    x_app_language: Optional[str] = Header(None, alias="X-App-Language"),
+    accept_language: Optional[str] = Header(None, alias="Accept-Language"),
     db: Session = Depends(get_db),
     current_log_user: User = Depends(get_current_user),
 ):
     current_log_user_id = current_log_user.id
+    effective_lang = resolve_request_language(language, x_app_language, accept_language)
+    lang_info = get_language_info(effective_lang)
     cleaned_message = (message or "").strip()
     raw_upload_files = _collect_uploaded_files(file, files)
 
@@ -635,6 +695,8 @@ async def send_chat_stream(
                 "type": "session",
                 "session_id": resolved_session_id,
                 "conversation": conversation.model_dump(mode="json"),
+                "language": lang_info["code"],
+                "language_name": lang_info["name"],
             }
         ) + "\n"
 
@@ -649,6 +711,7 @@ async def send_chat_stream(
                     job_id=job_id,
                     current_user_id=current_log_user_id,
                     session_id=resolved_session_id,
+                    language=effective_lang,
                 )
             except HTTPException as exc:
                 yield json.dumps({"type": "error", "detail": exc.detail}) + "\n"
@@ -676,6 +739,7 @@ async def send_chat_stream(
                     current_user_id=current_log_user_id,
                     db=db,
                     raise_on_error=False,
+                    language=effective_lang,
                 )
                 results.append(file_result)
                 if n8n_resp is not None:
@@ -707,6 +771,7 @@ async def send_chat_stream(
             results=results,
             n8n_responses=n8n_responses,
             created_chat_cv_ids=created_chat_cv_ids,
+            language=effective_lang,
         )
 
         drive_upload = _sync_uploaded_chat_cvs_to_drive(
@@ -725,6 +790,8 @@ async def send_chat_stream(
                 "chat_cv_ids": created_chat_cv_ids,
                 "results": results,
                 "drive_upload": drive_upload,
+                "language": lang_info["code"],
+                "language_name": lang_info["name"],
             }
         ) + "\n"
 

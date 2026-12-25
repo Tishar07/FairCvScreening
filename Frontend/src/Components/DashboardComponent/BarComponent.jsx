@@ -10,6 +10,7 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -18,13 +19,14 @@ export default function BarComponent({
     isLoading = false
 }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
 
     const data = useMemo(
         () => ({
             labels: applicationsPerDepartment.map((dept) => dept.departmentName),
             datasets: [
                 {
-                    label: "Total Applications",
+                    label: t("dashboard.totalApplications"),
                     data: applicationsPerDepartment.map((dept) => dept.applicationsCount),
                     backgroundColor: "#3B82F6",
                     hoverBackgroundColor: "#60A5FA",
@@ -34,7 +36,7 @@ export default function BarComponent({
                     categoryPercentage: 0.8
                 },
                 {
-                    label: "Shortlisted",
+                    label: t("status.Shortlisted"),
                     data: applicationsPerDepartment.map((dept) => dept.shortlistedCount),
                     backgroundColor: "#22C55E",
                     hoverBackgroundColor: "#4ADE80",
@@ -45,7 +47,7 @@ export default function BarComponent({
                 }
             ]
         }),
-        [applicationsPerDepartment]
+        [applicationsPerDepartment, t]
     );
 
     const options = useMemo(
@@ -56,7 +58,7 @@ export default function BarComponent({
             plugins: {
                 title: {
                     display: true,
-                    text: "Applications per Department",
+                    text: t("dashboard.deptBarTitle"),
                     color: chartColors.title,
                     font: {
                         size: 18,
@@ -99,7 +101,7 @@ export default function BarComponent({
                     },
                     title: {
                         display: true,
-                        text: "Number of Applications",
+                        text: t("dashboard.numApplications"),
                         color: chartColors.text
                     },
                     grid: {
@@ -125,19 +127,19 @@ export default function BarComponent({
                 }
             }
         }),
-        [chartColors]
+        [chartColors, t]
     );
 
     return (
         <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
             {isLoading ? (
                 <div className="m-auto" style={{ color: "var(--text-muted)" }}>
-                    Loading department breakdown...
+                    {t("dashboard.loadingDeptBar")}
                 </div>
             ) : applicationsPerDepartment.length === 0 ? (
                 <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
                     <i className="bi bi-building fs-3 d-block mb-2" aria-hidden="true"></i>
-                    No departments created yet.
+                    {t("dashboard.noDeptBar")}
                 </div>
             ) : (
                 <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>

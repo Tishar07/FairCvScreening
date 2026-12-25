@@ -23,12 +23,14 @@ export const fetchJobs = async () => {
     }
 };
 
-export const pagingJobList = async (page = 1, pageSize = 2)=>{
+export const pagingJobList = async (page = 1, pageSize = 2, search = "")=>{
     try{
+        const trimmedSearch = search.trim();
         const response = await api.get("/jobs/list_jobs",{
             params:{
                 page: page,
-                page_size: pageSize
+                page_size: pageSize,
+                ...(trimmedSearch ? { search: trimmedSearch } : {})
             }
             });
         return response.data

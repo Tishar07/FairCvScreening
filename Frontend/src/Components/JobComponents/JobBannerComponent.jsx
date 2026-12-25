@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import Button from 'react-bootstrap/Button';
 import JobAddViewEditComponent from './JobAddViewEditComponent';
+import { useLanguage } from '../../Hooks/useLanguage';
 
 export default function JobBannerComponent() {
+    const { t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
 
     return (
@@ -11,7 +13,7 @@ export default function JobBannerComponent() {
 
                 <div className="fluid-container p-3">
                     <div className="h3 fw-bold">
-                        My Jobs' Overview
+                        {t("jobs.bannerTitle")}
                     </div>
                 </div>
 
@@ -20,7 +22,7 @@ export default function JobBannerComponent() {
                     className="ms-auto flex-shrink-0 fw-semibold"
                     onClick={() => setShowModal(true)}
                 >
-                    + Create Job
+                    {t("jobs.createBtn")}
                 </Button>
 
             </div>

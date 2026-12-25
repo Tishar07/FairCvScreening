@@ -1,7 +1,8 @@
 import { Card, Row, Col } from "react-bootstrap";
 import { useGetApplications } from "../../Hooks/applicantHooks/useApplicants";
+import { useLanguage } from "../../Hooks/useLanguage";
 
-function ApplicationStats({ title, value, percentage, color }) {
+function ApplicationStats({ title, value, percentage, color, ofApplicationsLabel }) {
     return (
         <Card
             className="h-100 themis-card"
@@ -42,7 +43,7 @@ function ApplicationStats({ title, value, percentage, color }) {
                     <span style={{ marginRight: "6px" }}>↗</span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
-                        of applications
+                        {ofApplicationsLabel}
                     </span>
                 </Card.Text>
             </Card.Body>
@@ -51,6 +52,7 @@ function ApplicationStats({ title, value, percentage, color }) {
 }
 
 export default function ApplicationStatsComponent() {
+    const { t } = useLanguage();
     const { data } = useGetApplications(0, 100);
     const items = data?.items ?? [];
     const totalApplications = data?.total ?? items.length;
@@ -74,25 +76,25 @@ export default function ApplicationStatsComponent() {
 
     const applicationStatsData = [
         {
-            title: "Total Applications",
+            title: t("apps.statTotal"),
             value: totalApplications,
             percentage: totalApplications > 0 ? "100%" : "0.0%",
             color: "#0d6efd"
         },
         {
-            title: "Shortlisted",
+            title: t("apps.statShortlisted"),
             value: shortlistedCount,
             percentage: toShare(shortlistedCount),
             color: "#00c853"
         },
         {
-            title: "Pending Review",
+            title: t("apps.statPending"),
             value: pendingCount,
             percentage: toShare(pendingCount),
             color: "#ffc107"
         },
         {
-            title: "Rejected",
+            title: t("apps.statRejected"),
             value: rejectedCount,
             percentage: toShare(rejectedCount),
             color: "#ff0707ff"
@@ -103,7 +105,7 @@ export default function ApplicationStatsComponent() {
         <Row className="g-4">
             {applicationStatsData.map((item) => (
                 <Col key={item.title} xs={12} sm={6} lg={3}>
-                    <ApplicationStats {...item} />
+                    <ApplicationStats {...item} ofApplicationsLabel={t("apps.ofApplications")} />
                 </Col>
             ))}
         </Row>

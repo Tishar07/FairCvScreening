@@ -1,11 +1,13 @@
 import api from "../API/axios";
 
-export const pagingSkillList = async (page = 1, pageSize = 25) => {
+export const pagingSkillList = async (page = 1, pageSize = 25, search = "") => {
     try {
+        const trimmedSearch = search.trim();
         const response = await api.get("/skills/list_skills", {
             params: {
                 page,
-                page_size: pageSize
+                page_size: pageSize,
+                ...(trimmedSearch ? { search: trimmedSearch } : {})
             }
         });
         return response.data;

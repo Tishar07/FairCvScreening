@@ -1,5 +1,6 @@
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function ApplicationDeleteModalComponent({
     applicantId,
@@ -9,18 +10,19 @@ export default function ApplicationDeleteModalComponent({
     onDelete,
     isDeleting
 }) {
+    const { t } = useLanguage();
+
     return (
         <Modal show={show} onHide={onHide} centered>
             <Modal.Header closeButton>
-                <Modal.Title>Delete Application</Modal.Title>
+                <Modal.Title>{t("apps.deleteTitle")}</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-                Are you sure you want to delete the application for{" "}
-                <strong>{applicantName}</strong>?
+                {t("apps.deleteConfirm", { name: applicantName || "" })}
 
                 <p className="text-danger mt-2 mb-0">
-                    This action cannot be undone.
+                    {t("apps.deleteIrreversible")}
                 </p>
             </Modal.Body>
 
@@ -31,7 +33,7 @@ export default function ApplicationDeleteModalComponent({
                     onClick={onHide}
                     disabled={isDeleting}
                 >
-                    Cancel
+                    {t("common.cancel")}
                 </Button>
 
                 <Button
@@ -40,7 +42,7 @@ export default function ApplicationDeleteModalComponent({
                     onClick={() => onDelete(applicantId)}
                     disabled={isDeleting}
                 >
-                    {isDeleting ? "Deleting..." : "Delete"}
+                    {isDeleting ? t("common.deleting") : t("common.delete")}
                 </Button>
             </Modal.Footer>
         </Modal>

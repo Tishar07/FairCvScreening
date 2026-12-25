@@ -6,7 +6,10 @@ import "../../Style/DepartmentTableComponent.css";
 import DepartmentAddViewEditComponent from "./DepartmentAddViewEditComponent";
 import DepartmentDeleteModalComponent from "./DepartmentDeleteModalComponent";
 import { useGetDepartments } from "../../Hooks/departmentHooks/useDepartments";
+import { useDebouncedValue } from "../../Hooks/useDebouncedValue";
 import { useDeleteDepartment } from "../../Hooks/departmentHooks/deleteDepartmentHook";
+import { useLanguage } from "../../Hooks/useLanguage";
+import { getDataTableLanguage } from "../../i18n/dataTableLocale";
 
 // oxlint-disable-next-line react-hooks/rules-of-hooks
 DataTable.use(DT);
@@ -20,6 +23,7 @@ const escapeHtml = (str) =>
         .replace(/'/g, "&#39;");
 
 export default function DepartmentTableComponent() {
+    const { language, t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
     const [selectedDepartmentId, setSelectedDepartmentId] = useState(null);
     const [selectedDepartment, setSelectedDepartment] = useState(null);
@@ -29,6 +33,7 @@ export default function DepartmentTableComponent() {
 
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const debouncedSearch = useDebouncedValue(search, 300, () => setCurrentPage(1));
 
     const deleteDepartmentMutation = useDeleteDepartment();
     const {
@@ -37,16 +42,16 @@ export default function DepartmentTableComponent() {
         isError,
         error,
         isFetching
-    } = useGetDepartments(currentPage);
+    } = useGetDepartments(currentPage, debouncedSearch);
 
     const handleConfirmDelete = async (departmentId) => {
         try {
             await deleteDepartmentMutation.mutateAsync(departmentId);
-            toast.success("Department deleted successfully!");
+            toast.success(t("depts.deletedToast"));
             setShowDeleteModal(false);
             setSelectedDepartment(null);
         } catch (err) {
-            toast.error(err?.message || "Failed to delete department.");
+            toast.error(err?.message || t("depts.deleteFailedToast"));
         }
     };
 
@@ -58,10 +63,10 @@ export default function DepartmentTableComponent() {
                 jobsCount: dept.jobsCount ?? 0,
                 activeJobsCount: dept.activeJobsCount ?? 0,
                 dateCreated: dept.createdAt
-                    ? new Date(dept.createdAt).toLocaleDateString()
-                    : "N/A"
+                    ? new Date(dept.createdAt).toLocaleDateString(language)
+                    : t("common.na")
             })),
-        [departmentsData]
+        [departmentsData, language, t]
     );
 
     const totalDepartments = departmentsData?.totalDepartments ?? 0;
@@ -82,24 +87,24 @@ export default function DepartmentTableComponent() {
 
     const columns = [
         {
-            title: "Department Name",
+            title: t("depts.colName"),
             data: "name"
         },
         {
-            title: "Total Jobs",
+            title: t("depts.colTotalJobs"),
             data: "jobsCount",
-            render: (value) => `${value} ${value === 1 ? "job" : "jobs"}`
+            render: (value) => t("skills.jobsCount", { count: value })
         },
         {
-            title: "Active Jobs",
+            title: t("depts.colActiveJobs"),
             data: "activeJobsCount"
         },
         {
-            title: "Date Created",
+            title: t("depts.colDateCreated"),
             data: "dateCreated"
         },
         {
-            title: "Actions",
+            title: t("depts.colActions"),
             data: null,
             orderable: false,
             searchable: false,
@@ -109,14 +114,14 @@ export default function DepartmentTableComponent() {
                         type="button"
                         class="btn btn-sm btn-outline-primary view-edit-btn"
                         data-id="${escapeHtml(row.id)}">
-                        View/Edit
+                        ${escapeHtml(t("depts.viewEdit"))}
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-sm btn-outline-danger delete-btn"
                         data-id="${escapeHtml(row.id)}">
-                        Delete
+                        ${escapeHtml(t("common.delete"))}
                     </button>
                 </div>
             `
@@ -152,14 +157,6 @@ export default function DepartmentTableComponent() {
         };
     }, [data]);
 
-    // Custom search
-    useEffect(() => {
-        const table = tableRef.current?.dt();
-        if (table) {
-            table.search(search).draw();
-        }
-    }, [search]);
-
     // Update DataTable when API data changes
     useEffect(() => {
         const table = tableRef.current?.dt();
@@ -173,7 +170,7 @@ export default function DepartmentTableComponent() {
     if (isLoading) {
         return (
             <div className="p-4 text-center">
-                Loading departments...
+                {t("depts.loading")}
             </div>
         );
     }
@@ -181,7 +178,7 @@ export default function DepartmentTableComponent() {
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load departments"}
+                {error?.message || t("depts.loadError")}
             </div>
         );
     }
@@ -191,15 +188,15 @@ export default function DepartmentTableComponent() {
             {/* Header */}
             <div className="department-table-header">
                 <div>
-                    <h5>Departments Management</h5>
+                    <h5>{t("depts.tableTitle")}</h5>
 
                     <p>
-                        Manage and organize your company departments.
+                        {t("depts.tableSubtitle")}
                     </p>
 
                     <small>
-                        {totalDepartments} total departments
-                        {isFetching && " · Updating..."}
+                        {t("depts.totalCount", { count: totalDepartments })}
+                        {isFetching && t("depts.updating")}
                     </small>
                 </div>
 
@@ -209,8 +206,8 @@ export default function DepartmentTableComponent() {
 
                     <input
                         type="text"
-                        placeholder="Search departments..."
-                        aria-label="Search departments"
+                        placeholder={t("depts.searchPlaceholder")}
+                        aria-label={t("depts.searchAria")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
@@ -220,7 +217,7 @@ export default function DepartmentTableComponent() {
                             type="button"
                             onClick={() => setSearch("")}
                             className="clear-search"
-                            aria-label="Clear search"
+                            aria-label={t("depts.clearSearchAria")}
                         >
                             <i className="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
@@ -234,22 +231,23 @@ export default function DepartmentTableComponent() {
                 ref={wrapperRef}
             >
                 <DataTable
+                    key={language}
                     ref={tableRef}
                     data={data}
                     columns={columns}
                     className="display department-data-table"
                     options={{
                         paging: false,
-                        searching: true,
+                        searching: false,
                         ordering: true,
                         lengthChange: false,
                         info: false,
                         autoWidth: false,
                         scrollX: true,
-                        language: {
-                            emptyTable: "No departments available",
-                            zeroRecords: "No matching departments found"
-                        },
+                        language: getDataTableLanguage(t, {
+                            emptyTable: t("depts.emptyTable"),
+                            zeroRecords: t("depts.zeroRecords")
+                        }),
                         dom: "rt"
                     }}
                 />
@@ -258,7 +256,7 @@ export default function DepartmentTableComponent() {
             {/* Server-side pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <small>
-                    Page {currentPage} of {totalPages || 1}
+                    {t("common.pageOf", { page: currentPage, total: totalPages || 1 })}
                 </small>
 
                 <div className="d-flex gap-2">
@@ -268,7 +266,7 @@ export default function DepartmentTableComponent() {
                         disabled={currentPage === 1 || isFetching}
                         onClick={() => setCurrentPage((p) => p - 1)}
                     >
-                        Previous
+                        {t("common.previous")}
                     </button>
 
                     <button
@@ -277,7 +275,7 @@ export default function DepartmentTableComponent() {
                         disabled={currentPage >= totalPages || isFetching}
                         onClick={() => setCurrentPage((p) => p + 1)}
                     >
-                        Next
+                        {t("common.next")}
                     </button>
                 </div>
             </div>

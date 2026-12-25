@@ -17,10 +17,10 @@ export const useJobs = () => {
     });
 };
 
-export const useGetJobs = (page) => {
+export const useGetJobs = (page, search = "") => {
     return useQuery({
-        queryKey: ["jobs", page],
-        queryFn: () => pagingJobList(page, 25),
+        queryKey: ["jobs", page, search],
+        queryFn: () => pagingJobList(page, 25, search),
         placeholderData: (previousData) => previousData
     });
 };

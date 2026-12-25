@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -33,6 +33,11 @@ from services.google_drive_service import (
     GoogleDriveError,
     download_drive_file_bytes,
     upload_applicant_cv_to_drive,
+)
+from services.translation_service import (
+    get_language_info,
+    resolve_request_language,
+    translation_service,
 )
 from services.user_service import get_current_user
 
@@ -96,6 +101,7 @@ async def _parse_create_applicant_request(
             "ai_explanation": form.get("ai_explanation") or None,
             "override_reason": form.get("override_reason") or None,
             "google_access_token": form.get("google_access_token") or None,
+            "language": form.get("language") or None,
         }
         return CreateApplicantRequest.model_validate(data_dict), uploaded_file
 
@@ -156,6 +162,9 @@ def _upload_cv_bytes_best_effort(
 @router.get("/get_applicantDetails/{applicationId}")
 def getApplicantDetails(
     applicationId: int,
+    language: Optional[str] = Query(None),
+    x_app_language: Optional[str] = Header(None, alias="X-App-Language"),
+    accept_language: Optional[str] = Header(None, alias="Accept-Language"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -167,6 +176,38 @@ def getApplicantDetails(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Applicant not found"
             )
+
+        effective_lang = resolve_request_language(language, x_app_language, accept_language)
+        app_row = applicantDetails.get("applicationDetails")
+        if effective_lang != "en" and app_row is not None and getattr(app_row, "ai_explanation", None):
+            lang_info = get_language_info(effective_lang)
+            original_explanation = app_row.ai_explanation
+            translated_explanation = translation_service.translate_text(
+                original_explanation,
+                effective_lang,
+                preserve_if_already_target=True,
+            )
+            serialized_app = {
+                "id": app_row.id,
+                "applicant_id": app_row.applicant_id,
+                "job_id": app_row.job_id,
+                "cv_id": app_row.cv_id,
+                "score": app_row.score,
+                "status": app_row.status,
+                "ai_score": getattr(app_row, "ai_score", app_row.score),
+                "ai_status": getattr(app_row, "ai_status", app_row.status),
+                "ai_explanation": translated_explanation,
+                "original_english_explanation": original_explanation,
+                "language": lang_info["code"],
+                "language_name": lang_info["name"],
+                "created_by": app_row.created_by,
+                "created_at": app_row.created_at,
+                "deleted": app_row.deleted,
+            }
+            return {
+                **applicantDetails,
+                "applicationDetails": serialized_app,
+            }
 
         return applicantDetails
 
@@ -182,6 +223,7 @@ def getApplicantDetails(
 def listApplications(
     skip: int = 0,
     limit: int = 10,
+    search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -189,7 +231,8 @@ def listApplications(
         applications = list_applications(
             skip=skip,
             limit=limit,
-            db=db
+            db=db,
+            search=search,
         )
 
         return applications
@@ -203,6 +246,8 @@ def listApplications(
 @router.post("/createApplicant")
 async def createApplicant(
     request: Request,
+    x_app_language: Optional[str] = Header(None, alias="X-App-Language"),
+    accept_language: Optional[str] = Header(None, alias="Accept-Language"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -213,6 +258,13 @@ async def createApplicant(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Invalid applicant request: {str(exc)}",
         )
+
+    effective_lang = resolve_request_language(
+        applicant.language,
+        x_app_language,
+        accept_language,
+    )
+    lang_info = get_language_info(effective_lang)
 
     file_bytes: bytes | None = None
     filename: str | None = None
@@ -267,6 +319,7 @@ async def createApplicant(
                 job_id=applicant.jobId,
                 current_log_user_id=current_user.id,
                 structured_cv=structured_cv,
+                language=effective_lang,
             )
         except httpx.HTTPStatusError as exc:
             raise HTTPException(
@@ -284,6 +337,12 @@ async def createApplicant(
                 detail=str(exc),
             )
 
+        # Keep canonical English internally (DB & audit log) while returning localized output
+        prepared_explanation = translation_service.prepare_output_and_audit(
+            score_result["output"],
+            effective_lang,
+        )
+
         newApplicantCreated = create_applicant(
             applicant.firstName,
             applicant.lastName,
@@ -294,7 +353,7 @@ async def createApplicant(
             applicant.parsed_text,
             score_result["score"],
             score_result["status"],
-            ai_explanation=score_result["output"],
+            ai_explanation=prepared_explanation["canonical_english"],
             job_title=getattr(job, "title", None),
             actor_name=getattr(current_user, "username", None)
             or getattr(current_user, "email", None),
@@ -333,8 +392,11 @@ async def createApplicant(
             "status": newApplicantCreated.status,
             "ai_score": getattr(newApplicantCreated, "ai_score", newApplicantCreated.score),
             "ai_status": getattr(newApplicantCreated, "ai_status", newApplicantCreated.status),
-            "output": newApplicantCreated.ai_explanation,
-            "ai_explanation": newApplicantCreated.ai_explanation,
+            "output": prepared_explanation["display_text"],
+            "ai_explanation": prepared_explanation["display_text"],
+            "original_english_explanation": prepared_explanation["canonical_english"],
+            "language": lang_info["code"],
+            "language_name": lang_info["name"],
             "file_url": file_url,
             "drive_upload": drive_upload,
         }

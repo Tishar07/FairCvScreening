@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 import httpx
 from fastapi import Depends
-from sqlalchemy import func
+from sqlalchemy import String, cast, func, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from services.audit_services import (
     resolve_user_display_name,
     sanitize_cv_for_audit,
 )
+from services.translation_service import build_n8n_language_fields
 
 APPLICATION_COOLDOWN_DAYS = 30
 ALREADY_APPLIED_MESSAGE = (
@@ -134,6 +135,7 @@ async def call_n8n_score_agent(
     current_log_user_id: int | None,
     structured_cv: dict[str, Any],
     messages: str = "",
+    language: str = "en",
 ) -> dict[str, Any]:
     """Send StructuredCV and jobId to n8n_score_agent and return parsed evaluation."""
     payload = {
@@ -141,6 +143,7 @@ async def call_n8n_score_agent(
         "currentLogUserId": current_log_user_id,
         "messages": messages,
         "cv": structured_cv,
+        **build_n8n_language_fields(language),
     }
 
     async with httpx.AsyncClient(timeout=120) as client:
@@ -652,17 +655,43 @@ def get_applicantDetails(applicationId:int , db:Session =Depends(get_db)):
         db.rollback()
         raise
 
-def list_applications(skip:int=0,limit:int=10,db:Session=Depends(get_db)):
+def list_applications(
+    skip: int = 0,
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    search: str | None = None,
+):
     try:
+        filters = [
+            Application.deleted == False,
+            Applicant.deleted == False,
+            Job.deleted == False,
+        ]
+
+        cleaned_search = (search or "").strip()
+        if cleaned_search:
+            pattern = f"%{cleaned_search}%"
+            full_name = func.coalesce(Applicant.firstName, "").concat(" ").concat(
+                func.coalesce(Applicant.lastName, "")
+            )
+            filters.append(
+                or_(
+                    Applicant.firstName.ilike(pattern),
+                    Applicant.lastName.ilike(pattern),
+                    full_name.ilike(pattern),
+                    Applicant.email.ilike(pattern),
+                    Applicant.phone.ilike(pattern),
+                    Job.title.ilike(pattern),
+                    Application.status.ilike(pattern),
+                    cast(Application.score, String).ilike(pattern),
+                )
+            )
+
         rows = (
             db.query(Application, Applicant, Job.title)
             .join(Applicant, Application.applicant_id == Applicant.id)
             .join(Job, Application.job_id == Job.id)
-            .filter(
-                Application.deleted == False,
-                Applicant.deleted == False,
-                Job.deleted == False
-            )
+            .filter(*filters)
             .order_by(Application.created_at.desc())
             .offset(skip)
             .limit(limit + 1)
@@ -695,11 +724,7 @@ def list_applications(skip:int=0,limit:int=10,db:Session=Depends(get_db)):
             db.query(Application)
             .join(Applicant, Application.applicant_id == Applicant.id)
             .join(Job, Application.job_id == Job.id)
-            .filter(
-                Application.deleted == False,
-                Applicant.deleted == False,
-                Job.deleted == False
-            )
+            .filter(*filters)
             .count()
         )
 

@@ -1,7 +1,8 @@
 import { Card, Row, Col } from "react-bootstrap";
 import { ArrowDownRight, ArrowUpRight } from "react-bootstrap-icons";
+import { useLanguage } from "../../Hooks/useLanguage";
 
-function OverviewCard({ title, value, percentage, sublabel, color }) {
+function OverviewCard({ title, value, percentage, sublabel, color, vsLastMonthLabel }) {
     const isNegative = String(percentage).startsWith("-");
 
     return (
@@ -50,7 +51,7 @@ function OverviewCard({ title, value, percentage, sublabel, color }) {
                     </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
-                        vs last month
+                        {vsLastMonthLabel}
                     </span>
                 </Card.Text>
 
@@ -63,6 +64,7 @@ function OverviewCard({ title, value, percentage, sublabel, color }) {
 }
 
 export default function OverviewComponent({ overview, isLoading = false }) {
+    const { t } = useLanguage();
     const totalApplications = overview?.totalApplications ?? 0;
     const shortlistedCount = overview?.shortlistedCount ?? 0;
     const shortlistRate =
@@ -72,31 +74,31 @@ export default function OverviewComponent({ overview, isLoading = false }) {
 
     const overviewData = [
         {
-            title: "Total Applicants",
+            title: t("dashboard.totalApplicants"),
             value: isLoading ? "..." : (overview?.totalApplicants ?? 0),
             percentage: isLoading ? "..." : (overview?.totalApplicantsChange ?? "0.0%"),
-            sublabel: isLoading ? "" : `${totalApplications} total applications`,
+            sublabel: isLoading ? "" : t("dashboard.totalApplicationsSub", { count: totalApplications }),
             color: "#0d6efd"
         },
         {
-            title: "Active Job Openings",
+            title: t("dashboard.activeJobs"),
             value: isLoading ? "..." : (overview?.activeJobs ?? 0),
             percentage: isLoading ? "..." : (overview?.activeJobsChange ?? "0.0%"),
-            sublabel: isLoading ? "" : `${overview?.totalOpenings ?? 0} open positions`,
+            sublabel: isLoading ? "" : t("dashboard.openPositionsSub", { count: overview?.totalOpenings ?? 0 }),
             color: "#00c853"
         },
         {
-            title: "Shortlisted",
+            title: t("dashboard.shortlisted"),
             value: isLoading ? "..." : shortlistedCount,
             percentage: isLoading ? "..." : (overview?.shortlistedChange ?? "0.0%"),
-            sublabel: isLoading ? "" : `${shortlistRate}% shortlist rate`,
+            sublabel: isLoading ? "" : t("dashboard.shortlistRateSub", { rate: shortlistRate }),
             color: "#ffc107"
         },
         {
-            title: "Average Match Score",
+            title: t("dashboard.avgMatchScore"),
             value: isLoading ? "..." : `${overview?.averageMatchScore ?? 0}%`,
             percentage: isLoading ? "..." : (overview?.averageMatchScoreChange ?? "0.0%"),
-            sublabel: isLoading ? "" : "Across screened CVs",
+            sublabel: isLoading ? "" : t("dashboard.acrossScreenedSub"),
             color: "#a855f7"
         }
     ];
@@ -105,7 +107,7 @@ export default function OverviewComponent({ overview, isLoading = false }) {
         <Row className="g-4">
             {overviewData.map((item) => (
                 <Col key={item.title} xs={12} sm={6} lg={3}>
-                    <OverviewCard {...item} />
+                    <OverviewCard {...item} vsLastMonthLabel={t("dashboard.vsLastMonth")} />
                 </Col>
             ))}
         </Row>

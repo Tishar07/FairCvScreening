@@ -1,8 +1,10 @@
 import { useState } from "react";
 import Button from "react-bootstrap/Button";
 import DepartmentAddViewEditComponent from "./DepartmentAddViewEditComponent";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function DepartmentBannerComponent() {
+    const { t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
 
     return (
@@ -10,7 +12,7 @@ export default function DepartmentBannerComponent() {
             <div className="fluid-container d-flex align-items-center text-body">
                 <div className="fluid-container p-3">
                     <div className="h3 fw-bold">
-                        My Departments&apos; Overview
+                        {t("depts.bannerTitle")}
                     </div>
                 </div>
 
@@ -20,7 +22,7 @@ export default function DepartmentBannerComponent() {
                     className="ms-auto flex-shrink-0 fw-semibold"
                     onClick={() => setShowModal(true)}
                 >
-                    + Create Department
+                    {t("depts.createBtn")}
                 </Button>
             </div>
 

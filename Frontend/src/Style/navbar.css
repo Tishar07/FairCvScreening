@@ -99,6 +99,110 @@
   outline-offset: 2px;
 }
 
+.language-dropdown > .nav-link {
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  color: var(--text-strong) !important;
+}
+
+.language-dropdown > .nav-link::after {
+  display: none;
+}
+
+.lang-toggle-btn {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface-subtle);
+  color: var(--text-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.lang-toggle-btn:hover {
+  background: var(--accent-orange-hover);
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+  transform: scale(1.04);
+}
+
+.language-dropdown > .nav-link:focus-visible .lang-toggle-btn {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+.lang-toggle-chevron {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  transition: transform 0.2s ease;
+}
+
+.language-dropdown.show .lang-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.lang-toggle-code {
+  letter-spacing: 0.04em;
+}
+
+.language-option-item {
+  white-space: normal;
+}
+
+@media (max-width: 991.98px) {
+  .navbar-utility-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    gap: 12px !important;
+  }
+
+  .language-dropdown {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .language-dropdown > .nav-link {
+    width: 100%;
+  }
+
+  .lang-toggle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 0.92rem;
+  }
+
+  .lang-toggle-btn:hover {
+    transform: none;
+  }
+
+  /* Open inline within the collapsed mobile menu instead of overflowing off-screen */
+  .language-dropdown .dropdown-menu {
+    position: static !important;
+    transform: none !important;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+
+  .language-dropdown .language-option-item {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .navbar-icon-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .profile-avatar {
   width: 42px;
   height: 42px;

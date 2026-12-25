@@ -1,5 +1,6 @@
 import Button from "react-bootstrap/Button";
 import { ArrowClockwise } from "react-bootstrap-icons";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function DashboardBannerComponent({
     months = 6,
@@ -7,12 +8,14 @@ export default function DashboardBannerComponent({
     onRefresh,
     isFetching = false
 }) {
+    const { t } = useLanguage();
+
     return (
         <div className="fluid-container d-flex flex-wrap align-items-center justify-content-between gap-3 text-body">
             <div className="p-3">
-                <h1 className="h3 fw-bold mb-1">Dashboard Overview</h1>
+                <h1 className="h3 fw-bold mb-1">{t("dashboard.title")}</h1>
                 <p className="mb-0" style={{ color: "var(--text-muted)", fontSize: "0.95rem" }}>
-                    Real-time hiring pipeline, match quality, and screening metrics
+                    {t("dashboard.subtitle")}
                 </p>
             </div>
 
@@ -23,14 +26,14 @@ export default function DashboardBannerComponent({
                         variant={months === 6 ? "primary" : "outline-secondary"}
                         onClick={() => onMonthsChange?.(6)}
                     >
-                        6 Months
+                        {t("dashboard.months6")}
                     </Button>
                     <Button
                         type="button"
                         variant={months === 12 ? "primary" : "outline-secondary"}
                         onClick={() => onMonthsChange?.(12)}
                     >
-                        12 Months
+                        {t("dashboard.months12")}
                     </Button>
                 </div>
 
@@ -43,7 +46,7 @@ export default function DashboardBannerComponent({
                     className="d-inline-flex align-items-center gap-1"
                 >
                     <ArrowClockwise size={14} aria-hidden="true" />
-                    {isFetching ? "Refreshing..." : "Refresh"}
+                    {isFetching ? t("common.refreshing") : t("common.refresh")}
                 </Button>
             </div>
         </div>

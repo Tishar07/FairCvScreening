@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getStoredLanguage } from "../i18n/translations";
 
 const TOKEN_STORAGE_KEY = "access_token";
 
@@ -20,6 +21,9 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+    const language = getStoredLanguage();
+    config.headers["X-App-Language"] = language;
+    config.headers["Accept-Language"] = language;
     if (config.data instanceof FormData) {
         if (typeof config.headers.delete === "function") {
             config.headers.delete("Content-Type");

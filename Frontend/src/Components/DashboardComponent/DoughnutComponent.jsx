@@ -8,11 +8,13 @@ import {
 } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(ArcElement, Tooltip, Legend, Title);
 
 export default function DoughnutComponent({ screeningStatus, isLoading = false }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
 
     const shortlisted = screeningStatus?.shortlisted ?? 0;
     const rejected = screeningStatus?.rejected ?? 0;
@@ -21,10 +23,10 @@ export default function DoughnutComponent({ screeningStatus, isLoading = false }
 
     const data = useMemo(
         () => ({
-            labels: ["Shortlisted", "Rejected", "Pending"],
+            labels: [t("status.Shortlisted"), t("status.Rejected"), t("status.Pending")],
             datasets: [
                 {
-                    label: "Applications",
+                    label: t("dashboard.applications"),
                     data: [shortlisted, rejected, pending],
                     backgroundColor: ["#22C55E", "#EF4444", "#FACC15"],
                     borderColor: chartColors.doughnutBorder,
@@ -35,7 +37,7 @@ export default function DoughnutComponent({ screeningStatus, isLoading = false }
                 }
             ]
         }),
-        [shortlisted, rejected, pending, chartColors.doughnutBorder]
+        [shortlisted, rejected, pending, chartColors.doughnutBorder, t]
     );
 
     const options = useMemo(
@@ -46,7 +48,7 @@ export default function DoughnutComponent({ screeningStatus, isLoading = false }
             plugins: {
                 title: {
                     display: true,
-                    text: "Screening Status",
+                    text: t("dashboard.screeningStatusTitle"),
                     color: chartColors.title,
                     font: {
                         size: 18,
@@ -88,19 +90,19 @@ export default function DoughnutComponent({ screeningStatus, isLoading = false }
                 }
             }
         }),
-        [chartColors, total]
+        [chartColors, total, t]
     );
 
     return (
         <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
             {isLoading ? (
                 <div className="m-auto" style={{ color: "var(--text-muted)" }}>
-                    Loading screening status...
+                    {t("dashboard.loadingScreening")}
                 </div>
             ) : total === 0 ? (
                 <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
                     <i className="bi bi-pie-chart fs-3 d-block mb-2" aria-hidden="true"></i>
-                    No screened applications yet.
+                    {t("dashboard.noScreeningData")}
                 </div>
             ) : (
                 <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>

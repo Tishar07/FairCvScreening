@@ -16,6 +16,7 @@ import {
 } from "chart.js";
 import { Pie, Line } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(
     ArcElement,
@@ -36,6 +37,7 @@ export default function JobFormStatsPanel({
     error = null
 }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
 
     const total = stats?.total ?? 0;
     const pending = stats?.pending ?? 0;
@@ -48,10 +50,10 @@ export default function JobFormStatsPanel({
 
     const pieData = useMemo(
         () => ({
-            labels: ["Pending", "Shortlisted", "Rejected"],
+            labels: [t("status.Pending"), t("status.Shortlisted"), t("status.Rejected")],
             datasets: [
                 {
-                    label: "Applicants",
+                    label: t("dashboard.applicants"),
                     data: [pending, shortlisted, rejected],
                     backgroundColor: ["#FACC15", "#22C55E", "#EF4444"],
                     borderColor: chartColors.doughnutBorder,
@@ -60,7 +62,7 @@ export default function JobFormStatsPanel({
                 }
             ]
         }),
-        [pending, shortlisted, rejected, chartColors.doughnutBorder]
+        [pending, shortlisted, rejected, chartColors.doughnutBorder, t]
     );
 
     const pieOptions = useMemo(
@@ -70,7 +72,7 @@ export default function JobFormStatsPanel({
             plugins: {
                 title: {
                     display: true,
-                    text: "Application Status",
+                    text: t("jobs.chartStatusTitle"),
                     color: chartColors.title,
                     font: {
                         size: 16,
@@ -111,7 +113,7 @@ export default function JobFormStatsPanel({
                 }
             }
         }),
-        [chartColors, total]
+        [chartColors, total, t]
     );
 
     const lineData = useMemo(
@@ -119,7 +121,7 @@ export default function JobFormStatsPanel({
             labels: monthlyApplications.map((item) => item.label),
             datasets: [
                 {
-                    label: "Applicants Applied",
+                    label: t("jobs.chartApplicantsAxis"),
                     data: monthlyApplications.map((item) => item.count),
                     borderColor: "#3B82F6",
                     borderWidth: 3,
@@ -136,7 +138,7 @@ export default function JobFormStatsPanel({
                 }
             ]
         }),
-        [monthlyApplications, chartColors.pointBorder, chartColors.pointHoverBorder]
+        [monthlyApplications, chartColors.pointBorder, chartColors.pointHoverBorder, t]
     );
 
     const lineOptions = useMemo(
@@ -146,7 +148,7 @@ export default function JobFormStatsPanel({
             plugins: {
                 title: {
                     display: true,
-                    text: "Applicants Applied by Month",
+                    text: t("jobs.chartMonthlyTitle"),
                     color: chartColors.title,
                     font: {
                         size: 16,
@@ -180,7 +182,7 @@ export default function JobFormStatsPanel({
                 x: {
                     title: {
                         display: true,
-                        text: "Month",
+                        text: t("jobs.chartMonthAxis"),
                         color: chartColors.text
                     },
                     ticks: {
@@ -200,7 +202,7 @@ export default function JobFormStatsPanel({
                     beginAtZero: true,
                     title: {
                         display: true,
-                        text: "Applicants Applied",
+                        text: t("jobs.chartApplicantsAxis"),
                         color: chartColors.text
                     },
                     ticks: {
@@ -216,14 +218,14 @@ export default function JobFormStatsPanel({
                 }
             }
         }),
-        [chartColors]
+        [chartColors, t]
     );
 
     if (isLoading) {
         return (
             <div className="py-5 text-center text-muted">
                 <Spinner animation="border" size="sm" className="me-2" />
-                Loading job statistics...
+                {t("jobs.statsPanelLoading")}
             </div>
         );
     }
@@ -231,16 +233,16 @@ export default function JobFormStatsPanel({
     if (isError) {
         return (
             <div className="alert alert-danger mb-0">
-                {error?.message || "Failed to load job statistics."}
+                {error?.message || t("jobs.statsPanelError")}
             </div>
         );
     }
 
     const kpis = [
-        { label: "Total Applied", value: total, color: "#3B82F6" },
-        { label: "Pending", value: pending, color: "#FACC15" },
-        { label: "Shortlisted", value: shortlisted, color: "#22C55E" },
-        { label: "Rejected", value: rejected, color: "#EF4444" }
+        { label: t("jobs.kpiTotalApplied"), value: total, color: "#3B82F6" },
+        { label: t("status.Pending"), value: pending, color: "#FACC15" },
+        { label: t("status.Shortlisted"), value: shortlisted, color: "#22C55E" },
+        { label: t("status.Rejected"), value: rejected, color: "#EF4444" }
     ];
 
     const monthlySummary =
@@ -277,7 +279,7 @@ export default function JobFormStatsPanel({
                         ) : (
                             <div className="job-form-chart-empty">
                                 <i className="bi bi-pie-chart fs-3" aria-hidden="true"></i>
-                                <span>No status data yet for this job.</span>
+                                <span>{t("jobs.noStatusData")}</span>
                             </div>
                         )}
                     </figure>
@@ -295,7 +297,7 @@ export default function JobFormStatsPanel({
                         ) : (
                             <div className="job-form-chart-empty">
                                 <i className="bi bi-graph-up fs-3" aria-hidden="true"></i>
-                                <span>No monthly application history yet.</span>
+                                <span>{t("jobs.noMonthlyData")}</span>
                             </div>
                         )}
                     </figure>

@@ -10,6 +10,8 @@ import "../../Style/LatestApplicantTableComponent.css";
 import ApplicationAddViewEditComponent from "../ApplicationComponents/ApplicationAddViewEditComponent";
 import ApplicationDeleteModalComponent from "../ApplicationComponents/ApplicationDeleteModalComponent";
 import { useDeleteApplicant } from "../../Hooks/applicantHooks/deleteApplicantHook";
+import { useLanguage } from "../../Hooks/useLanguage";
+import { getDataTableLanguage } from "../../i18n/dataTableLocale";
 
 // oxlint-disable-next-line react-hooks/rules-of-hooks
 DataTable.use(DT);
@@ -40,6 +42,7 @@ export default function LatestApplicantTableComponent({
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedApplicant, setSelectedApplicant] = useState(null);
 
+    const { language, t, statusLabel } = useLanguage();
     const deleteApplicantMutation = useDeleteApplicant();
 
     const data = useMemo(
@@ -58,11 +61,11 @@ export default function LatestApplicantTableComponent({
     const handleConfirmDelete = async (applicantId) => {
         try {
             await deleteApplicantMutation.mutateAsync(applicantId);
-            toast.success("Application deleted successfully!");
+            toast.success(t("dashboard.deletedToast"));
             setShowDeleteModal(false);
             setSelectedApplicant(null);
         } catch (err) {
-            toast.error(err?.message || "Failed to delete application.");
+            toast.error(err?.message || t("dashboard.deleteFailedToast"));
         }
     };
 
@@ -138,7 +141,7 @@ export default function LatestApplicantTableComponent({
                 if (type !== "display") return value;
                 const key = String(value || "").toLowerCase();
                 const statusClass = statusClassMap[key] || "applicant-status-badge--default";
-                return `<span class="applicant-status-badge ${statusClass}">${escapeHtml(value)}</span>`;
+                return `<span class="applicant-status-badge ${statusClass}">${escapeHtml(statusLabel(value))}</span>`;
             }
         },
         {
@@ -156,7 +159,7 @@ export default function LatestApplicantTableComponent({
                             class="view-btn applicant-action-btn applicant-action-btn--view"
                             data-application-id="${escapeHtml(row.applicationId)}"
                         >
-                            View
+                            ${escapeHtml(t("common.view"))}
                         </button>
 
                         <button
@@ -164,7 +167,7 @@ export default function LatestApplicantTableComponent({
                             class="delete-btn applicant-action-btn applicant-action-btn--delete"
                             data-applicant-id="${escapeHtml(row.applicantId)}"
                         >
-                            Delete
+                            ${escapeHtml(t("common.delete"))}
                         </button>
                     </div>
                 `;
@@ -198,11 +201,11 @@ export default function LatestApplicantTableComponent({
                             fontWeight: 600
                         }}
                     >
-                        Latest Applicants
+                        {t("dashboard.latestApplicantsTitle")}
                     </h5>
 
                     <small style={{ color: "var(--text-muted)" }}>
-                        Recently screened candidates
+                        {t("dashboard.latestApplicantsSubtitle")}
                     </small>
                 </div>
 
@@ -210,17 +213,18 @@ export default function LatestApplicantTableComponent({
                     to="/ManageApplications"
                     className="btn btn-sm btn-outline-primary"
                 >
-                    View All Applications
+                    {t("dashboard.viewAllApplications")}
                 </Link>
             </div>
 
             {isLoading ? (
                 <div className="py-4 text-center" style={{ color: "var(--text-muted)" }}>
-                    Loading latest applicants...
+                    {t("dashboard.loadingLatest")}
                 </div>
             ) : (
                 <div ref={wrapperRef} style={{ width: "100%", overflowX: "auto" }}>
                     <DataTable
+                        key={language}
                         ref={tableRef}
                         data={data}
                         columns={columns}
@@ -232,19 +236,19 @@ export default function LatestApplicantTableComponent({
                             autoWidth: false,
                             scrollX: false,
                             order: [],
-                            language: {
-                                emptyTable: "No screened applicants yet."
-                            }
+                            language: getDataTableLanguage(t, {
+                                emptyTable: t("dashboard.emptyLatest")
+                            })
                         }}
                         className="display faircv-table"
                     >
                         <thead>
                             <tr>
-                                <th>Applicant</th>
-                                <th>Job Applied</th>
-                                <th>Match Score</th>
-                                <th>Status</th>
-                                <th>Actions</th>
+                                <th>{t("dashboard.colApplicant")}</th>
+                                <th>{t("dashboard.colJobApplied")}</th>
+                                <th>{t("dashboard.colMatchScore")}</th>
+                                <th>{t("dashboard.colStatus")}</th>
+                                <th>{t("dashboard.colActions")}</th>
                             </tr>
                         </thead>
                     </DataTable>

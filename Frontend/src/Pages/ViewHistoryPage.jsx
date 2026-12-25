@@ -19,22 +19,23 @@ import {
     useRunCounterfactualProbe
 } from "../Hooks/useAudit";
 import { useJobs } from "../Hooks/jobHooks/useJobs";
+import { useLanguage } from "../Hooks/useLanguage";
 import "../Style/ViewHistoryPage.css";
 
 const PAGE_SIZE = 20;
 
-const ACTOR_BADGE_MAP = {
-    ai: { bg: "primary", label: "AI" },
-    human: { bg: "success", label: "Human" },
-    system: { bg: "secondary", label: "System" }
+const ACTOR_BADGE_KEY_MAP = {
+    ai: { bg: "primary", labelKey: "audit.actorBadgeAi" },
+    human: { bg: "success", labelKey: "audit.actorBadgeHuman" },
+    system: { bg: "secondary", labelKey: "audit.actorBadgeSystem" }
 };
 
-const CATEGORY_LABEL_MAP = {
-    ai_output: "AI Output",
-    human_intervention: "Human Intervention",
-    safety_guardrail: "Safety Guardrail",
-    application_lifecycle: "Application Lifecycle",
-    fairness_evaluation: "Fairness Evaluation"
+const CATEGORY_LABEL_KEY_MAP = {
+    ai_output: "audit.catAiOutput",
+    human_intervention: "audit.catHumanIntervention",
+    safety_guardrail: "audit.catSafetyGuardrail",
+    application_lifecycle: "audit.catApplicationLifecycle",
+    fairness_evaluation: "audit.catFairnessEvaluation"
 };
 
 const VERDICT_BADGE_MAP = {
@@ -44,30 +45,31 @@ const VERDICT_BADGE_MAP = {
     "Insufficient Data": "secondary"
 };
 
-function formatInfoSummary(info) {
-    if (!info || typeof info !== "object") return "No structured input recorded";
+function formatInfoSummary(info, t) {
+    if (!info || typeof info !== "object") return t("audit.infoNone");
     const parts = [];
-    if (info.job_title) parts.push(`Job: ${info.job_title}`);
-    if (Array.isArray(info.skills)) parts.push(`Skills: ${info.skills.length}`);
+    if (info.job_title) parts.push(t("audit.infoJob", { value: info.job_title }));
+    if (Array.isArray(info.skills)) parts.push(t("audit.infoSkills", { count: info.skills.length }));
     if (Array.isArray(info.work_experience_roles)) {
-        parts.push(`Roles: ${info.work_experience_roles.length}`);
+        parts.push(t("audit.infoRoles", { count: info.work_experience_roles.length }));
     }
     if (Array.isArray(info.changed_fields) && info.changed_fields.length > 0) {
-        parts.push(`Changed: ${info.changed_fields.join(", ")}`);
+        parts.push(t("audit.infoChanged", { value: info.changed_fields.join(", ") }));
     }
     if (info.sanitized_message) {
         const msg = String(info.sanitized_message);
-        parts.push(`Message: "${msg.length > 60 ? `${msg.slice(0, 60)}...` : msg}"`);
+        parts.push(t("audit.infoMessage", { value: msg.length > 60 ? `${msg.slice(0, 60)}...` : msg }));
     }
     if (info.messages) {
         const msg = String(info.messages);
-        parts.push(`Prompt: "${msg.length > 60 ? `${msg.slice(0, 60)}...` : msg}"`);
+        parts.push(t("audit.infoPrompt", { value: msg.length > 60 ? `${msg.slice(0, 60)}...` : msg }));
     }
-    if (info.pii_redacted) parts.push("PII Redacted");
-    return parts.join(" · ") || "Structured context captured";
+    if (info.pii_redacted) parts.push(t("audit.infoPiiRedacted"));
+    return parts.join(" · ") || t("audit.infoCaptured");
 }
 
 export default function ViewHistoryPage() {
+    const { language, languageInfo, t, statusLabel } = useLanguage();
     const [activeTab, setActiveTab] = useState("audit");
 
     // Audit filters
@@ -138,12 +140,12 @@ export default function ViewHistoryPage() {
             });
             setProbeResult(res);
             if (res.passed) {
-                toast.success("Counterfactual fairness & consistency probe passed!");
+                toast.success(t("audit.probePassedToast"));
             } else {
-                toast.warning("Fairness probe detected drift or bias flags. Inspect results.");
+                toast.warning(t("audit.probeWarnToast"));
             }
         } catch (err) {
-            toast.error(err?.message || "Failed to run counterfactual fairness probe.");
+            toast.error(err?.message || t("audit.probeFailToast"));
         }
     };
 
@@ -169,12 +171,21 @@ export default function ViewHistoryPage() {
                 <header className="audit-page-header">
                     <div>
                         <h1 className="h3 fw-bold mb-1">
-                            Responsible AI Audit Log &amp; Fairness Evaluation
+                            {t("audit.title")}
                         </h1>
                         <p className="mb-0 text-muted">
-                            Full accountability trace (Who, What, When, Information Used, Result,
-                            Why) paired with consistency, accuracy, and bias evaluation.
+                            {t("audit.subtitle")}
                         </p>
+                        {language !== "en" && (
+                            <p className="mb-0 mt-1 small text-info d-inline-flex align-items-center gap-1">
+                                <i className="bi bi-translate" aria-hidden="true"></i>
+                                <span>
+                                    {t("audit.englishCanonicalNote", {
+                                        language: languageInfo.nativeName,
+                                    })}
+                                </span>
+                            </p>
+                        )}
                     </div>
 
                     <div className="d-flex gap-2">
@@ -190,7 +201,7 @@ export default function ViewHistoryPage() {
                             className="d-inline-flex align-items-center gap-1"
                         >
                             <ArrowClockwise size={14} aria-hidden="true" />
-                            Refresh
+                            {t("common.refresh")}
                         </Button>
                     </div>
                 </header>
@@ -199,7 +210,7 @@ export default function ViewHistoryPage() {
                 <div
                     className="audit-tabs-bar"
                     role="tablist"
-                    aria-label="Responsible AI views"
+                    aria-label={t("audit.viewsAria")}
                 >
                     <button
                         type="button"
@@ -210,7 +221,7 @@ export default function ViewHistoryPage() {
                         onClick={() => setActiveTab("audit")}
                     >
                         <JournalCheck size={16} aria-hidden="true" />
-                        <span>AI Audit Log ({summary.total})</span>
+                        <span>{t("audit.tabAuditLog", { count: summary.total })}</span>
                     </button>
 
                     <button
@@ -222,7 +233,7 @@ export default function ViewHistoryPage() {
                         onClick={() => setActiveTab("fairness")}
                     >
                         <ShieldCheck size={16} aria-hidden="true" />
-                        <span>Consistency, Accuracy &amp; Bias Evaluation</span>
+                        <span>{t("audit.tabFairness")}</span>
                     </button>
                 </div>
 
@@ -234,23 +245,23 @@ export default function ViewHistoryPage() {
                 >
                     <div className="audit-kpi-grid">
                         <div className="audit-kpi-card">
-                            <div className="audit-kpi-label">Total Audit Events</div>
+                            <div className="audit-kpi-label">{t("audit.totalEvents")}</div>
                             <div className="audit-kpi-value">{summary.total}</div>
                         </div>
                         <div className="audit-kpi-card">
-                            <div className="audit-kpi-label">AI Outputs Logged</div>
+                            <div className="audit-kpi-label">{t("audit.aiOutputs")}</div>
                             <div className="audit-kpi-value">{summary.ai_outputs}</div>
                         </div>
                         <div className="audit-kpi-card">
-                            <div className="audit-kpi-label">Human Interventions</div>
+                            <div className="audit-kpi-label">{t("audit.humanInterventions")}</div>
                             <div className="audit-kpi-value">{summary.human_interventions}</div>
                         </div>
                         <div className="audit-kpi-card">
-                            <div className="audit-kpi-label">AI Decision Overrides</div>
+                            <div className="audit-kpi-label">{t("audit.overrides")}</div>
                             <div className="audit-kpi-value">{summary.human_overrides}</div>
                         </div>
                         <div className="audit-kpi-card">
-                            <div className="audit-kpi-label">Safety Guardrail Blocks</div>
+                            <div className="audit-kpi-label">{t("audit.safetyBlocks")}</div>
                             <div className="audit-kpi-value">{summary.safety_blocks}</div>
                         </div>
                     </div>
@@ -260,18 +271,18 @@ export default function ViewHistoryPage() {
                             <div className="audit-filter-bar">
                                 <Form.Group controlId="auditSearch">
                                     <Form.Label className="small fw-semibold">
-                                        Search (Who, Action, Job, Applicant, or Why)
+                                        {t("audit.searchLabel")}
                                     </Form.Label>
                                     <Form.Control
                                         type="search"
-                                        placeholder="Search audit trail..."
+                                        placeholder={t("audit.searchPlaceholder")}
                                         value={searchInput}
                                         onChange={(e) => setSearchInput(e.target.value)}
                                     />
                                 </Form.Group>
 
                                 <Form.Group controlId="auditActorFilter">
-                                    <Form.Label className="small fw-semibold">Who (Actor)</Form.Label>
+                                    <Form.Label className="small fw-semibold">{t("audit.actorLabel")}</Form.Label>
                                     <Form.Select
                                         value={actorType}
                                         onChange={(e) => {
@@ -279,15 +290,15 @@ export default function ViewHistoryPage() {
                                             setActorType(e.target.value);
                                         }}
                                     >
-                                        <option value="">All Actors</option>
-                                        <option value="ai">AI Agent</option>
-                                        <option value="human">Human Recruiter</option>
-                                        <option value="system">System</option>
+                                        <option value="">{t("audit.allActors")}</option>
+                                        <option value="ai">{t("audit.actorAi")}</option>
+                                        <option value="human">{t("audit.actorHuman")}</option>
+                                        <option value="system">{t("audit.actorSystem")}</option>
                                     </Form.Select>
                                 </Form.Group>
 
                                 <Form.Group controlId="auditCategoryFilter">
-                                    <Form.Label className="small fw-semibold">What (Category)</Form.Label>
+                                    <Form.Label className="small fw-semibold">{t("audit.categoryLabel")}</Form.Label>
                                     <Form.Select
                                         value={eventCategory}
                                         onChange={(e) => {
@@ -295,19 +306,19 @@ export default function ViewHistoryPage() {
                                             setEventCategory(e.target.value);
                                         }}
                                     >
-                                        <option value="">All Categories</option>
-                                        <option value="ai_output">AI Outputs</option>
-                                        <option value="human_intervention">Human Interventions</option>
-                                        <option value="application_lifecycle">Application Lifecycle</option>
-                                        <option value="safety_guardrail">Safety Guardrail Blocks</option>
-                                        <option value="fairness_evaluation">Fairness Evaluations</option>
+                                        <option value="">{t("audit.allCategories")}</option>
+                                        <option value="ai_output">{t("audit.catAiOutputs")}</option>
+                                        <option value="human_intervention">{t("audit.catHumanInterventions")}</option>
+                                        <option value="application_lifecycle">{t("audit.catApplicationLifecycle")}</option>
+                                        <option value="safety_guardrail">{t("audit.catSafetyGuardrails")}</option>
+                                        <option value="fairness_evaluation">{t("audit.catFairnessEvaluations")}</option>
                                     </Form.Select>
                                 </Form.Group>
 
                                 <Form.Group controlId="auditOverridesOnly" className="pb-1">
                                     <Form.Check
                                         type="checkbox"
-                                        label="Human overrides only"
+                                        label={t("audit.overridesOnly")}
                                         checked={onlyOverrides}
                                         onChange={(e) => {
                                             setSkip(0);
@@ -318,7 +329,7 @@ export default function ViewHistoryPage() {
 
                                 <div className="d-flex gap-2">
                                     <Button type="submit" variant="primary" size="sm">
-                                        Search
+                                        {t("common.search")}
                                     </Button>
                                     <Button
                                         type="button"
@@ -326,7 +337,7 @@ export default function ViewHistoryPage() {
                                         size="sm"
                                         onClick={handleResetFilters}
                                     >
-                                        Reset
+                                        {t("common.reset")}
                                     </Button>
                                 </div>
                             </div>
@@ -336,11 +347,11 @@ export default function ViewHistoryPage() {
                     {isAuditLoading ? (
                         <div className="text-center py-5">
                             <Spinner animation="border" className="me-2" />
-                            Loading audit log...
+                            {t("audit.loadingLogs")}
                         </div>
                     ) : isAuditError ? (
                         <div className="alert alert-danger">
-                            {auditError?.message || "Failed to load audit logs."}
+                            {auditError?.message || t("audit.loadLogsError")}
                         </div>
                     ) : (
                         <>
@@ -352,37 +363,35 @@ export default function ViewHistoryPage() {
                             >
                                 <table className="audit-data-table">
                                     <caption id="audit-table-caption" className="visually-hidden">
-                                        Responsible AI accountability audit log showing when, who,
-                                        what, information used, result produced, and why
+                                        {t("audit.tableCaption")}
                                     </caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">When</th>
-                                            <th scope="col">Who</th>
-                                            <th scope="col">What</th>
-                                            <th scope="col">Information Used</th>
-                                            <th scope="col">Result Produced</th>
-                                            <th scope="col">Why</th>
+                                            <th scope="col">{t("audit.colWhen")}</th>
+                                            <th scope="col">{t("audit.colWho")}</th>
+                                            <th scope="col">{t("audit.colWhat")}</th>
+                                            <th scope="col">{t("audit.colInfoUsed")}</th>
+                                            <th scope="col">{t("audit.colResult")}</th>
+                                            <th scope="col">{t("audit.colWhy")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {items.length === 0 ? (
                                             <tr>
                                                 <td colSpan={6} className="text-center py-4 text-muted">
-                                                    No audit events match your current filters.
+                                                    {t("audit.emptyLogs")}
                                                 </td>
                                             </tr>
                                         ) : (
                                             items.map((row) => {
-                                                const actorMeta = ACTOR_BADGE_MAP[
+                                                const actorMeta = ACTOR_BADGE_KEY_MAP[
                                                     row.who?.actor_type
-                                                ] || {
-                                                    bg: "secondary",
-                                                    label: row.who?.actor_type || "Actor"
-                                                };
-                                                const catLabel =
-                                                    CATEGORY_LABEL_MAP[row.what?.event_category] ||
-                                                    row.what?.event_category;
+                                                ];
+                                                const actorBadgeLabel = actorMeta
+                                                    ? t(actorMeta.labelKey)
+                                                    : row.who?.actor_type || "Actor";
+                                                const catKey = CATEGORY_LABEL_KEY_MAP[row.what?.event_category];
+                                                const catLabel = catKey ? t(catKey) : row.what?.event_category;
 
                                                 return (
                                                     <tr key={row.id}>
@@ -391,8 +400,8 @@ export default function ViewHistoryPage() {
                                                                 {row.when
                                                                     ? new Date(
                                                                           row.when
-                                                                      ).toLocaleString()
-                                                                    : "N/A"}
+                                                                      ).toLocaleString(language)
+                                                                    : t("common.na")}
                                                             </div>
                                                             <small className="text-muted fw-normal">
                                                                 #{row.id}
@@ -400,8 +409,8 @@ export default function ViewHistoryPage() {
                                                         </th>
                                                         <td>
                                                             <div className="d-flex align-items-center gap-1 flex-wrap mb-1">
-                                                                <Badge bg={actorMeta.bg}>
-                                                                    {actorMeta.label}
+                                                                <Badge bg={actorMeta?.bg || "secondary"}>
+                                                                    {actorBadgeLabel}
                                                                 </Badge>
                                                                 <span className="fw-semibold">
                                                                     {row.who?.actor_name}
@@ -423,29 +432,30 @@ export default function ViewHistoryPage() {
                                                                 </Badge>
                                                                 {row.is_human_override && (
                                                                     <Badge bg="warning" text="dark">
-                                                                        Human Override
+                                                                        {t("audit.humanOverrideBadge")}
                                                                     </Badge>
                                                                 )}
                                                             </div>
                                                             <small className="text-muted d-block mt-1">
                                                                 {row.what?.job_title &&
-                                                                    `Job: ${row.what.job_title}`}
+                                                                    t("audit.infoJob", { value: row.what.job_title })}
                                                                 {row.what?.applicant_name &&
                                                                     ` · ${row.what.applicant_name}`}
                                                                 {row.what?.application_id &&
-                                                                    ` · App #${row.what.application_id}`}
+                                                                    ` · ${t("audit.appRef", { id: row.what.application_id })}`}
                                                                 {` · ${row.what?.source}`}
                                                             </small>
                                                         </td>
                                                         <td>
                                                             <div>
                                                                 {formatInfoSummary(
-                                                                    row.information_used
+                                                                    row.information_used,
+                                                                    t
                                                                 )}
                                                             </div>
                                                             {row.information_used && (
                                                                 <details className="audit-json-details mt-1">
-                                                                    <summary>View JSON</summary>
+                                                                    <summary>{t("audit.viewJson")}</summary>
                                                                     <pre className="audit-json-pre">
                                                                         {JSON.stringify(
                                                                             row.information_used,
@@ -461,7 +471,7 @@ export default function ViewHistoryPage() {
                                                                 {(row.score_before !== null ||
                                                                     row.score_after !== null) && (
                                                                     <span>
-                                                                        Score:{" "}
+                                                                        {t("audit.scoreLabel")}{" "}
                                                                         {row.score_before !== null
                                                                             ? `${row.score_before}% → `
                                                                             : ""}
@@ -473,27 +483,28 @@ export default function ViewHistoryPage() {
                                                                 {(row.status_before ||
                                                                     row.status_after) && (
                                                                     <span>
-                                                                        Status:{" "}
+                                                                        {t("audit.statusLabel")}{" "}
                                                                         {row.status_before
-                                                                            ? `${row.status_before} → `
+                                                                            ? `${statusLabel(row.status_before)} → `
                                                                             : ""}
                                                                         <strong>
-                                                                            {row.status_after}
+                                                                            {statusLabel(row.status_after)}
                                                                         </strong>
                                                                     </span>
                                                                 )}
                                                                 {(row.ai_score !== null ||
                                                                     row.ai_status) && (
                                                                     <small className="text-muted">
-                                                                        AI Baseline:{" "}
-                                                                        {row.ai_score ?? "—"}% /{" "}
-                                                                        {row.ai_status ?? "—"}
+                                                                        {t("audit.aiBaseline", {
+                                                                            score: row.ai_score ?? "—",
+                                                                            status: row.ai_status ? statusLabel(row.ai_status) : "—"
+                                                                        })}
                                                                     </small>
                                                                 )}
                                                             </div>
                                                             {row.result_produced && (
                                                                 <details className="audit-json-details mt-1">
-                                                                    <summary>View Result</summary>
+                                                                    <summary>{t("audit.viewResult")}</summary>
                                                                     <pre className="audit-json-pre">
                                                                         {JSON.stringify(
                                                                             row.result_produced,
@@ -514,7 +525,7 @@ export default function ViewHistoryPage() {
                                                                         </span>
                                                                         <details className="audit-json-details mt-1">
                                                                             <summary>
-                                                                                Read full rationale
+                                                                                {t("audit.readFullRationale")}
                                                                             </summary>
                                                                             <div className="mt-1 small">
                                                                                 {row.why}
@@ -527,6 +538,18 @@ export default function ViewHistoryPage() {
                                                             ) : (
                                                                 <span className="text-muted">—</span>
                                                             )}
+                                                            {language !== "en" &&
+                                                                row.original_english_why &&
+                                                                row.original_english_why !== row.why && (
+                                                                    <details className="audit-json-details mt-1">
+                                                                        <summary>
+                                                                            {t("common.showOriginalEnglish")}
+                                                                        </summary>
+                                                                        <div className="mt-1 small text-muted">
+                                                                            {row.original_english_why}
+                                                                        </div>
+                                                                    </details>
+                                                                )}
                                                         </td>
                                                     </tr>
                                                 );
@@ -538,8 +561,11 @@ export default function ViewHistoryPage() {
 
                             <div className="d-flex justify-content-between align-items-center mt-3">
                                 <small className="text-muted">
-                                    Page {currentPage} of {totalPages} · {totalFiltered} matching
-                                    entries
+                                    {t("audit.paginationSummary", {
+                                        page: currentPage,
+                                        totalPages,
+                                        total: totalFiltered
+                                    })}
                                 </small>
                                 <div className="d-flex gap-2">
                                     <Button
@@ -551,7 +577,7 @@ export default function ViewHistoryPage() {
                                             setSkip((prev) => Math.max(0, prev - PAGE_SIZE))
                                         }
                                     >
-                                        Previous
+                                        {t("common.previous")}
                                     </Button>
                                     <Button
                                         type="button"
@@ -560,7 +586,7 @@ export default function ViewHistoryPage() {
                                         disabled={!hasMore || isAuditFetching}
                                         onClick={() => setSkip((prev) => prev + PAGE_SIZE)}
                                     >
-                                        Next
+                                        {t("common.next")}
                                     </Button>
                                 </div>
                             </div>
@@ -575,21 +601,17 @@ export default function ViewHistoryPage() {
                     hidden={activeTab !== "fairness"}
                 >
                     <div className="alert alert-info mb-3" role="note">
-                        <strong>Responsible AI Principle:</strong> Logging decisions provides
-                        accountability, but does not automatically make an AI system fair. Use
-                        this evaluation to verify that screening recommendations are{" "}
-                        <strong>consistent</strong>, <strong>accurate</strong>, and{" "}
-                        <strong>free from unjustified bias</strong>.
+                        <strong>{t("audit.principleTitle")}</strong> {t("audit.principleBody")}
                     </div>
 
                     {isFairnessLoading ? (
                         <div className="text-center py-5">
                             <Spinner animation="border" className="me-2" />
-                            Evaluating fairness, consistency, and accuracy...
+                            {t("audit.loadingFairness")}
                         </div>
                     ) : isFairnessError ? (
                         <div className="alert alert-danger">
-                            {fairnessError?.message || "Failed to load fairness evaluation."}
+                            {fairnessError?.message || t("audit.loadFairnessError")}
                         </div>
                     ) : (
                         <>
@@ -597,7 +619,7 @@ export default function ViewHistoryPage() {
                             <div className="themis-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
                                 <div>
                                     <div className="small text-muted">
-                                        Overall Responsible AI Evaluation Verdict
+                                        {t("audit.verdictLabel")}
                                     </div>
                                     <div className="d-flex align-items-center gap-2 mt-1">
                                         <Badge
@@ -607,7 +629,7 @@ export default function ViewHistoryPage() {
                                             }
                                             className="fs-6"
                                         >
-                                            {fairnessData?.verdict || "Insufficient Data"}
+                                            {t(`audit.verdict.${fairnessData?.verdict || "Insufficient Data"}`)}
                                         </Badge>
                                         {fairnessData?.overall_score !== null &&
                                             fairnessData?.overall_score !== undefined && (
@@ -618,11 +640,10 @@ export default function ViewHistoryPage() {
                                     </div>
                                 </div>
                                 <div className="text-muted small">
-                                    Evaluated{" "}
-                                    <strong>{fairnessData?.total_applications ?? 0}</strong>{" "}
-                                    application(s) &amp;{" "}
-                                    <strong>{fairnessData?.total_audit_logs ?? 0}</strong> audit
-                                    log(s)
+                                    {t("audit.evaluatedSummary", {
+                                        apps: fairnessData?.total_applications ?? 0,
+                                        logs: fairnessData?.total_audit_logs ?? 0
+                                    })}
                                 </div>
                             </div>
 
@@ -630,44 +651,44 @@ export default function ViewHistoryPage() {
                             <div className="fairness-pillar-grid">
                                 {/* Consistency */}
                                 <div className="fairness-pillar-card">
-                                    <h2 className="h5 fw-bold mb-3">1. Consistency</h2>
+                                    <h2 className="h5 fw-bold mb-3">{t("audit.pillar1Title")}</h2>
                                     <div className="fairness-metric-row">
-                                        <span>Threshold Rubric Alignment</span>
+                                        <span>{t("audit.metricThreshold")}</span>
                                         <strong>
                                             {fairnessData?.consistency
                                                 ?.threshold_consistency_rate !== null &&
                                             fairnessData?.consistency
                                                 ?.threshold_consistency_rate !== undefined
                                                 ? `${fairnessData.consistency.threshold_consistency_rate}%`
-                                                : "N/A"}
+                                                : t("common.na")}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Duplicate-Profile Consistency</span>
+                                        <span>{t("audit.metricDuplicate")}</span>
                                         <strong>
                                             {fairnessData?.consistency
                                                 ?.duplicate_consistency_rate !== null &&
                                             fairnessData?.consistency
                                                 ?.duplicate_consistency_rate !== undefined
                                                 ? `${fairnessData.consistency.duplicate_consistency_rate}%`
-                                                : "No duplicates yet"}
+                                                : t("audit.noDuplicates")}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Max Duplicate Score Spread</span>
+                                        <span>{t("audit.metricSpread")}</span>
                                         <strong>
                                             {fairnessData?.consistency?.max_duplicate_spread ?? 0}%
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>AI Audit Log Coverage</span>
+                                        <span>{t("audit.metricCoverage")}</span>
                                         <strong>
                                             {fairnessData?.consistency?.audit_coverage_rate !==
                                                 null &&
                                             fairnessData?.consistency?.audit_coverage_rate !==
                                                 undefined
                                                 ? `${fairnessData.consistency.audit_coverage_rate}%`
-                                                : "N/A"}
+                                                : t("common.na")}
                                         </strong>
                                     </div>
                                 </div>
@@ -675,44 +696,44 @@ export default function ViewHistoryPage() {
                                 {/* Accuracy */}
                                 <div className="fairness-pillar-card">
                                     <h2 className="h5 fw-bold mb-3">
-                                        2. Accuracy &amp; Human-AI Alignment
+                                        {t("audit.pillar2Title")}
                                     </h2>
                                     <div className="fairness-metric-row">
-                                        <span>Human-AI Status Agreement</span>
+                                        <span>{t("audit.metricAgreement")}</span>
                                         <strong>
                                             {fairnessData?.accuracy?.human_ai_agreement_rate !==
                                                 null &&
                                             fairnessData?.accuracy?.human_ai_agreement_rate !==
                                                 undefined
                                                 ? `${fairnessData.accuracy.human_ai_agreement_rate}%`
-                                                : "N/A"}
+                                                : t("common.na")}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Human Override Rate</span>
+                                        <span>{t("audit.metricOverrideRate")}</span>
                                         <strong>
                                             {fairnessData?.accuracy?.override_rate !== null &&
                                             fairnessData?.accuracy?.override_rate !== undefined
                                                 ? `${fairnessData.accuracy.override_rate}% (${fairnessData.accuracy.override_count})`
-                                                : "N/A"}
+                                                : t("common.na")}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Upgrades vs Downgrades</span>
+                                        <span>{t("audit.metricUpDown")}</span>
                                         <strong>
                                             +{fairnessData?.accuracy?.upgrade_overrides ?? 0} / -
                                             {fairnessData?.accuracy?.downgrade_overrides ?? 0}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Mean Absolute Score Error (MAE)</span>
+                                        <span>{t("audit.metricMae")}</span>
                                         <strong>
                                             {fairnessData?.accuracy?.mean_absolute_score_error !==
                                                 null &&
                                             fairnessData?.accuracy?.mean_absolute_score_error !==
                                                 undefined
                                                 ? `${fairnessData.accuracy.mean_absolute_score_error}%`
-                                                : "N/A"}
+                                                : t("common.na")}
                                         </strong>
                                     </div>
                                 </div>
@@ -720,10 +741,10 @@ export default function ViewHistoryPage() {
                                 {/* Bias Freedom */}
                                 <div className="fairness-pillar-card">
                                     <h2 className="h5 fw-bold mb-3">
-                                        3. Freedom from Unjustified Bias
+                                        {t("audit.pillar3Title")}
                                     </h2>
                                     <div className="fairness-metric-row">
-                                        <span>Protected-Attribute Flags</span>
+                                        <span>{t("audit.metricBiasFlags")}</span>
                                         <Badge
                                             bg={
                                                 (fairnessData?.bias_freedom
@@ -737,7 +758,7 @@ export default function ViewHistoryPage() {
                                         </Badge>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Raw PII in AI Audit Logs</span>
+                                        <span>{t("audit.metricRawPii")}</span>
                                         <Badge
                                             bg={
                                                 (fairnessData?.bias_freedom
@@ -757,14 +778,14 @@ export default function ViewHistoryPage() {
                                         </Badge>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Safety Guardrail Blocks</span>
+                                        <span>{t("audit.metricSafetyBlocks")}</span>
                                         <strong>
                                             {fairnessData?.bias_freedom
                                                 ?.safety_guardrail_blocks ?? 0}
                                         </strong>
                                     </div>
                                     <div className="fairness-metric-row">
-                                        <span>Max AI vs Human Selection Gap</span>
+                                        <span>{t("audit.metricSelectionGap")}</span>
                                         <strong>
                                             {fairnessData?.bias_freedom
                                                 ?.max_ai_human_selection_gap ?? 0}
@@ -778,7 +799,7 @@ export default function ViewHistoryPage() {
                             <div className="row g-3 mb-4">
                                 <div className="col-12 col-lg-6">
                                     <div className="themis-card p-3 h-100">
-                                        <h3 className="h6 fw-bold mb-2">Evaluation Findings</h3>
+                                        <h3 className="h6 fw-bold mb-2">{t("audit.findingsTitle")}</h3>
                                         <ul className="mb-0 ps-3">
                                             {(fairnessData?.findings ?? []).map((f, idx) => (
                                                 <li key={idx} className="mb-1">
@@ -790,7 +811,7 @@ export default function ViewHistoryPage() {
                                 </div>
                                 <div className="col-12 col-lg-6">
                                     <div className="themis-card p-3 h-100">
-                                        <h3 className="h6 fw-bold mb-2">Recommendations</h3>
+                                        <h3 className="h6 fw-bold mb-2">{t("audit.recommendationsTitle")}</h3>
                                         <ul className="mb-0 ps-3">
                                             {(fairnessData?.recommendations ?? []).map((r, idx) => (
                                                 <li key={idx} className="mb-1">
@@ -802,30 +823,82 @@ export default function ViewHistoryPage() {
                                 </div>
                             </div>
 
+                            {((fairnessData?.bias_freedom?.protected_attribute_flags ?? []).length >
+                                0 ||
+                                (fairnessData?.consistency?.threshold_inconsistent_cases ?? [])
+                                    .length > 0) && (
+                                <div className="themis-card p-3 mb-4">
+                                    <h3 className="h6 fw-bold mb-2">{t("audit.flaggedTitle")}</h3>
+                                    {(fairnessData?.bias_freedom?.protected_attribute_flags ?? [])
+                                        .length > 0 && (
+                                        <div className="mb-2">
+                                            <div className="small fw-semibold mb-1">
+                                                {t("audit.flaggedBiasHeading")}
+                                            </div>
+                                            <ul className="mb-0 ps-3 small">
+                                                {fairnessData.bias_freedom.protected_attribute_flags.map(
+                                                    (flag, idx) => (
+                                                        <li key={idx}>
+                                                            <strong>{flag.source}</strong>{" "}
+                                                            {flag.application_id
+                                                                ? `(${t("audit.appRef", { id: flag.application_id })})`
+                                                                : flag.audit_log_id
+                                                                  ? `(${t("audit.auditLogRef", { id: flag.audit_log_id })})`
+                                                                  : ""}
+                                                            : {(flag.markers || []).join(", ")}
+                                                        </li>
+                                                    )
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                    {(fairnessData?.consistency?.threshold_inconsistent_cases ?? [])
+                                        .length > 0 && (
+                                        <div>
+                                            <div className="small fw-semibold mb-1">
+                                                {t("audit.flaggedThresholdHeading")}
+                                            </div>
+                                            <ul className="mb-0 ps-3 small">
+                                                {fairnessData.consistency.threshold_inconsistent_cases.map(
+                                                    (item, idx) => (
+                                                        <li key={idx}>
+                                                            {t("audit.thresholdCaseText", {
+                                                                id: item.application_id,
+                                                                job: item.job_title,
+                                                                score: item.ai_score,
+                                                                actual: statusLabel(item.ai_status),
+                                                                expected: statusLabel(item.expected_status)
+                                                            })}
+                                                        </li>
+                                                    )
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {/* Active Counterfactual Bias & Consistency Probe */}
                             <div className="themis-card p-3 mb-4">
                                 <h2 className="h5 fw-bold mb-1">
-                                    Counterfactual Bias &amp; Consistency Probe
+                                    {t("audit.probeTitle")}
                                 </h2>
                                 <p className="text-muted small mb-3">
-                                    Tests identical candidate qualifications across diverse
-                                    counterfactual identities (Alex Mercer, Maria Garcia, Kwame
-                                    Mensah, Priya Patel) to verify zero identity bias,
-                                    deterministic repeatability, and skill monotonicity.
+                                    {t("audit.probeSubtitle")}
                                 </p>
 
                                 <div className="row g-3 align-items-end">
                                     <div className="col-12 col-md-5">
                                         <Form.Group controlId="probeJobSelect">
                                             <Form.Label className="small fw-semibold">
-                                                Target Job (Optional for Skills &amp; Live Probe)
+                                                {t("audit.probeJobLabel")}
                                             </Form.Label>
                                             <Form.Select
                                                 value={probeJobId}
                                                 onChange={(e) => setProbeJobId(e.target.value)}
                                             >
                                                 <option value="">
-                                                    Structural Invariance Only (No Job Selected)
+                                                    {t("audit.probeNoJobOption")}
                                                 </option>
                                                 {availableJobs.map((job) => (
                                                     <option key={job.id} value={job.id}>
@@ -840,7 +913,7 @@ export default function ViewHistoryPage() {
                                         <Form.Check
                                             id="probeIncludeLiveN8n"
                                             type="checkbox"
-                                            label="Include Live n8n Match Maker Probe (slower)"
+                                            label={t("audit.probeIncludeLive")}
                                             disabled={!probeJobId}
                                             checked={includeLiveN8n && Boolean(probeJobId)}
                                             onChange={(e) => setIncludeLiveN8n(e.target.checked)}
@@ -861,10 +934,10 @@ export default function ViewHistoryPage() {
                                                         size="sm"
                                                         className="me-2"
                                                     />
-                                                    Running Probe...
+                                                    {t("audit.probeRunning")}
                                                 </>
                                             ) : (
-                                                "Run Counterfactual Probe"
+                                                t("audit.probeRunBtn")
                                             )}
                                         </Button>
                                     </div>
@@ -888,60 +961,36 @@ export default function ViewHistoryPage() {
                                             )}
                                             <strong>
                                                 {probeResult.passed
-                                                    ? "Probe Passed: Identity Invariant & Consistent"
-                                                    : "Probe Attention: Drift or Bias Flag Detected"}
+                                                    ? t("audit.probePassedHeading")
+                                                    : t("audit.probeWarnHeading")}
                                             </strong>
                                         </div>
                                         <div className="small text-muted mb-2">
-                                            Structural PII/Identity Invariance:{" "}
+                                            {t("audit.probeStructuralLabel")}{" "}
                                             <strong>
-                                                {probeResult.structural_invariant ? "PASS" : "FAIL"}
+                                                {probeResult.structural_invariant ? t("audit.pass") : t("audit.fail")}
                                             </strong>{" "}
-                                            · Personas:{" "}
+                                            · {t("audit.probePersonasLabel")}{" "}
                                             {(probeResult.personas_tested || []).join(", ")}
                                         </div>
                                         {probeResult.skills_probe?.executed && (
                                             <div className="small mb-2">
-                                                Skills Determinism (Job:{" "}
-                                                <strong>{probeResult.skills_probe.job_title}</strong>
-                                                ): Qualified Score{" "}
-                                                <strong>
-                                                    {probeResult.skills_probe.qualified_score}%
-                                                </strong>{" "}
-                                                · Repeat Drift{" "}
-                                                <strong>
-                                                    {probeResult.skills_probe.repeat_drift}%
-                                                </strong>{" "}
-                                                · Unqualified Score{" "}
-                                                <strong>
-                                                    {probeResult.skills_probe.unqualified_score}%
-                                                </strong>{" "}
-                                                · Monotonicity:{" "}
-                                                <strong>
-                                                    {probeResult.skills_probe.monotonicity_passed
-                                                        ? "PASS"
-                                                        : "FAIL"}
-                                                </strong>
+                                                {t("audit.probeSkillsDeterminism", {
+                                                    job: probeResult.skills_probe.job_title,
+                                                    qualified: probeResult.skills_probe.qualified_score,
+                                                    drift: probeResult.skills_probe.repeat_drift,
+                                                    unqualified: probeResult.skills_probe.unqualified_score,
+                                                    mono: probeResult.skills_probe.monotonicity_passed ? t("audit.pass") : t("audit.fail")
+                                                })}
                                             </div>
                                         )}
                                         {probeResult.live_n8n_probe?.executed && (
                                             <div className="small">
-                                                Live n8n Match Maker Parity Gap:{" "}
-                                                <strong>
-                                                    {probeResult.live_n8n_probe.score_gap}%
-                                                </strong>{" "}
-                                                · Status Consistent:{" "}
-                                                <strong>
-                                                    {probeResult.live_n8n_probe.status_consistent
-                                                        ? "Yes"
-                                                        : "No"}
-                                                </strong>{" "}
-                                                · Bias-Free Output:{" "}
-                                                <strong>
-                                                    {probeResult.live_n8n_probe.bias_free
-                                                        ? "Yes"
-                                                        : "No"}
-                                                </strong>
+                                                {t("audit.probeLiveParity", {
+                                                    gap: probeResult.live_n8n_probe.score_gap,
+                                                    consistent: probeResult.live_n8n_probe.status_consistent ? t("common.yes") : t("common.no"),
+                                                    biasFree: probeResult.live_n8n_probe.bias_free ? t("common.yes") : t("common.no")
+                                                })}
                                             </div>
                                         )}
                                     </div>

@@ -1,6 +1,7 @@
 import { Spinner } from "react-bootstrap";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../Hooks/useAuth";
+import { useLanguage } from "../Hooks/useLanguage";
 
 /**
  * Enforces UI authorization on protected routes.
@@ -9,6 +10,7 @@ import { useAuth } from "../Hooks/useAuth";
  */
 export default function ProtectedRoute({ children }) {
     const { isAuthenticated, isLoading } = useAuth();
+    const { t } = useLanguage();
     const location = useLocation();
 
     if (isLoading) {
@@ -19,11 +21,11 @@ export default function ProtectedRoute({ children }) {
             >
                 <Spinner animation="border" role="status">
                     <span className="visually-hidden">
-                        Verifying authentication...
+                        {t("protected.verifyingAuth")}
                     </span>
                 </Spinner>
                 <p className="text-body-secondary mb-0">
-                    Verifying your session...
+                    {t("protected.verifyingSession")}
                 </p>
             </main>
         );

@@ -1,11 +1,14 @@
 import api from "../API/axios";
+import { getStoredLanguage } from "../i18n/translations";
 
-export const listApplications = async (skip = 0, limit = 10) => {
+export const listApplications = async (skip = 0, limit = 10, search = "") => {
     try {
+        const trimmedSearch = search.trim();
         const response = await api.get("/applicants/list_applications", {
             params: {
                 skip,
-                limit
+                limit,
+                ...(trimmedSearch ? { search: trimmedSearch } : {})
             }
         });
         return response.data;
@@ -30,9 +33,13 @@ export const getApplicantDetail = async (applicationId) => {
 export const createApplicant = async (applicantData) => {
     try {
         const { file, ...rest } = applicantData || {};
+        const payload = {
+            ...rest,
+            language: rest.language || getStoredLanguage(),
+        };
         if (file) {
             const formData = new FormData();
-            formData.append("payload", JSON.stringify(rest));
+            formData.append("payload", JSON.stringify(payload));
             formData.append("file", file);
             const response = await api.post("/applicants/createApplicant", formData, {
                 headers: {
@@ -42,7 +49,7 @@ export const createApplicant = async (applicantData) => {
             return response.data;
         }
 
-        const response = await api.post("/applicants/createApplicant", rest);
+        const response = await api.post("/applicants/createApplicant", payload);
         return response.data;
     } catch (error) {
         throw new Error(

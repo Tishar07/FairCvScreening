@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDepartmentDetail, getDepartmentStats, pagingDepartmentList } from "../../Services/departmentServices";
 
-export const useGetDepartments = (page) => {
+export const useGetDepartments = (page, search = "") => {
     return useQuery({
-        queryKey: ["departments", page],
-        queryFn: () => pagingDepartmentList(page, 25),
+        queryKey: ["departments", page, search],
+        queryFn: () => pagingDepartmentList(page, 25, search),
         placeholderData: (previousData) => previousData
     });
 };

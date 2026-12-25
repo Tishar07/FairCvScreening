@@ -10,6 +10,7 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -20,32 +21,33 @@ const truncateLabel = (text, maxLength = 20) => {
 
 export default function TopJobsBarComponent({ topJobs = [], isLoading = false }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
 
     const data = useMemo(
         () => ({
             labels: topJobs.map((job) => truncateLabel(job.title)),
             datasets: [
                 {
-                    label: "Shortlisted",
+                    label: t("status.Shortlisted"),
                     data: topJobs.map((job) => job.shortlistedCount),
                     backgroundColor: "#22C55E",
                     borderRadius: 4
                 },
                 {
-                    label: "Pending",
+                    label: t("status.Pending"),
                     data: topJobs.map((job) => job.pendingCount),
                     backgroundColor: "#FACC15",
                     borderRadius: 4
                 },
                 {
-                    label: "Rejected",
+                    label: t("status.Rejected"),
                     data: topJobs.map((job) => job.rejectedCount),
                     backgroundColor: "#EF4444",
                     borderRadius: 4
                 }
             ]
         }),
-        [topJobs]
+        [topJobs, t]
     );
 
     const options = useMemo(
@@ -55,7 +57,7 @@ export default function TopJobsBarComponent({ topJobs = [], isLoading = false })
             plugins: {
                 title: {
                     display: true,
-                    text: "Applications by Job Opening",
+                    text: t("dashboard.topJobsTitle"),
                     color: chartColors.title,
                     font: {
                         size: 18,
@@ -91,7 +93,7 @@ export default function TopJobsBarComponent({ topJobs = [], isLoading = false })
                             const idx = items?.[0]?.dataIndex ?? 0;
                             const job = topJobs[idx];
                             return job
-                                ? `${job.title} (Avg: ${job.avgScore}%)`
+                                ? t("dashboard.topJobsTooltipAvg", { title: job.title, avg: job.avgScore })
                                 : items?.[0]?.label || "";
                         }
                     }
@@ -118,7 +120,7 @@ export default function TopJobsBarComponent({ topJobs = [], isLoading = false })
                     beginAtZero: true,
                     title: {
                         display: true,
-                        text: "Applications",
+                        text: t("dashboard.applications"),
                         color: chartColors.text
                     },
                     ticks: {
@@ -134,19 +136,19 @@ export default function TopJobsBarComponent({ topJobs = [], isLoading = false })
                 }
             }
         }),
-        [chartColors, topJobs]
+        [chartColors, topJobs, t]
     );
 
     return (
         <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
             {isLoading ? (
                 <div className="m-auto" style={{ color: "var(--text-muted)" }}>
-                    Loading job breakdown...
+                    {t("dashboard.loadingTopJobs")}
                 </div>
             ) : topJobs.length === 0 ? (
                 <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
                     <i className="bi bi-briefcase fs-3 d-block mb-2" aria-hidden="true"></i>
-                    No job openings created yet.
+                    {t("dashboard.noTopJobs")}
                 </div>
             ) : (
                 <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>

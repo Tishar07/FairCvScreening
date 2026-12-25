@@ -20,6 +20,7 @@ import {
 } from "../Hooks/applicantHooks/createUpdateApplicantHook";
 import { GOOGLE_DRIVE_SCOPES } from "../Services/authServices";
 import { getConversationMessages } from "../Services/conversationService";
+import { useLanguage } from "../Hooks/useLanguage";
 
 import ChatBarComponent from "./ChatBarComponent";
 import ChatDriveSyncModal from "./ChatDriveSyncModal";
@@ -158,6 +159,7 @@ function ChatComponent({
     const pendingDriveUploadsRef = useRef([]);
 
     const queryClient = useQueryClient();
+    const { languageInfo, t, statusLabel } = useLanguage();
     const { mutateAsync: sendChat, isPending } = useSendChatMessage();
     const createApplicantMutation = useCreateApplicant();
     const uploadCvDriveMutation = useUploadApplicantCvToDrive();
@@ -184,7 +186,7 @@ function ChatComponent({
         onSuccess: async (tokenResponse) => {
             const pendingList = pendingDriveUploadsRef.current;
             if (!tokenResponse?.access_token) {
-                toast.error("Google did not return a Drive access token.");
+                toast.error(t("drive.noTokenToast"));
                 return;
             }
             if (!Array.isArray(pendingList) || pendingList.length === 0) {
@@ -202,32 +204,30 @@ function ChatComponent({
                     });
                     uploadedCount += 1;
                     updateCandidateState(item.messageId, item.candidateId, {
-                        statusMessage: "Inserted into system & CV saved to Google Drive."
+                        statusMessage: t("chat.insertedAndDrive")
                     });
                 } catch (err) {
                     updateCandidateState(item.messageId, item.candidateId, {
-                        statusMessage: `Inserted into system, but Google Drive upload failed: ${
-                            err?.message || "Unknown error"
-                        }`
+                        statusMessage: t("chat.insertedDriveFailed", {
+                            error: err?.message || "Unknown error"
+                        })
                     });
                 }
             }
 
             if (uploadedCount > 0) {
                 toast.success(
-                    `Uploaded ${uploadedCount} applicant CV${
-                        uploadedCount > 1 ? "s" : ""
-                    } to Google Drive!`
+                    t("drive.uploadedApplicantsCount", { count: uploadedCount })
                 );
             }
         },
         onError: (errorResponse) => {
             toast.error(
-                errorResponse?.error_description || "Google Drive authorization failed."
+                errorResponse?.error_description || t("drive.authFailedToast")
             );
         },
         onNonOAuthError: () => {
-            toast.info("Google Drive authorization popup was closed.");
+            toast.info(t("drive.popupClosedToast"));
         }
     });
 
@@ -293,7 +293,7 @@ function ChatComponent({
                     "Failed to load conversation history:",
                     error.response?.data || error.message
                 );
-                setHistoryError("Could not load past messages for this conversation.");
+                setHistoryError(t("chat.loadHistoryError"));
             } finally {
                 if (!cancelled && activeConversationIdRef.current === activeConversationId) {
                     setHistoryLoading(false);
@@ -306,7 +306,7 @@ function ChatComponent({
         return () => {
             cancelled = true;
         };
-    }, [activeConversationId]);
+    }, [activeConversationId, t]);
 
     const handleScroll = () => {
         const container = messagesContainerRef.current;
@@ -340,16 +340,17 @@ function ChatComponent({
         }
         if (driveUpload.status === "uploaded" && driveUpload.uploaded_count > 0) {
             toast.success(
-                `Uploaded ${driveUpload.uploaded_count} PDF${driveUpload.uploaded_count > 1 ? "s" : ""} to Google Drive.`
+                t("chat.pdfsUploadedSuccess", { count: driveUpload.uploaded_count })
             );
         } else if (driveUpload.status === "partial") {
             toast.warning(
-                `Uploaded ${driveUpload.uploaded_count} PDF(s) to Google Drive; ${driveUpload.failed_count} failed.`
+                t("chat.pdfsUploadedPartial", {
+                    uploaded: driveUpload.uploaded_count,
+                    failed: driveUpload.failed_count
+                })
             );
         } else if (driveUpload.status === "auth_required") {
-            toast.info(
-                "PDFs scanned! Click 'Sync Drive' in the chat header to authorize Google Drive upload."
-            );
+            toast.info(t("chat.pdfsScannedSyncHint"));
         }
     };
 
@@ -402,7 +403,7 @@ function ChatComponent({
             if (driveStatus === "uploaded") {
                 updateCandidateState(messageId, candidate.id, {
                     status: "inserted",
-                    statusMessage: "Inserted into system & CV saved to Google Drive.",
+                    statusMessage: t("chat.insertedAndDrive"),
                     resultMeta: {
                         score: finalScore,
                         status: finalStatus,
@@ -411,7 +412,7 @@ function ChatComponent({
                 });
                 if (!deferDriveOAuth) {
                     toast.success(
-                        `${candidate.displayName} inserted and CV uploaded to Google Drive!`
+                        t("chat.insertedToastSingleDrive", { name: candidate.displayName })
                     );
                 }
                 return { outcome: "inserted", res, needsDriveAuth: false };
@@ -426,8 +427,7 @@ function ChatComponent({
                 });
                 updateCandidateState(messageId, candidate.id, {
                     status: "inserted",
-                    statusMessage:
-                        "Inserted into system. Authorize Google Drive to save the CV.",
+                    statusMessage: t("chat.insertedAuthorizeDrive"),
                     resultMeta: {
                         score: finalScore,
                         status: finalStatus,
@@ -435,9 +435,7 @@ function ChatComponent({
                     }
                 });
                 if (!deferDriveOAuth) {
-                    toast.info(
-                        "Applicant inserted! Please authorize Google Drive to upload the CV."
-                    );
+                    toast.info(t("chat.insertedAuthorizeDrive"));
                     startGoogleDriveOAuth();
                 }
                 return { outcome: "inserted", res, needsDriveAuth: true };
@@ -447,7 +445,7 @@ function ChatComponent({
                 const detail = res?.drive_upload?.detail || "Unknown error";
                 updateCandidateState(messageId, candidate.id, {
                     status: "inserted",
-                    statusMessage: `Inserted into system, but Drive upload failed: ${detail}`,
+                    statusMessage: t("chat.insertedDriveFailed", { error: detail }),
                     resultMeta: {
                         score: finalScore,
                         status: finalStatus,
@@ -455,16 +453,14 @@ function ChatComponent({
                     }
                 });
                 if (!deferDriveOAuth) {
-                    toast.warning(
-                        `${candidate.displayName} inserted, but Drive upload failed: ${detail}`
-                    );
+                    toast.warning(t("chat.insertedDriveFailed", { error: detail }));
                 }
                 return { outcome: "inserted", res, needsDriveAuth: false };
             }
 
             updateCandidateState(messageId, candidate.id, {
                 status: "inserted",
-                statusMessage: "Inserted into system.",
+                statusMessage: t("chat.insertedSuccess"),
                 resultMeta: {
                     score: finalScore,
                     status: finalStatus,
@@ -472,11 +468,11 @@ function ChatComponent({
                 }
             });
             if (!deferDriveOAuth) {
-                toast.success(`${candidate.displayName} inserted into system!`);
+                toast.success(t("chat.insertedToastSingle", { name: candidate.displayName }));
             }
             return { outcome: "inserted", res, needsDriveAuth: false };
         } catch (err) {
-            const errMsg = err?.message || "Failed to insert applicant.";
+            const errMsg = err?.message || t("chat.insertFailed");
             updateCandidateState(messageId, candidate.id, {
                 status: "error",
                 statusMessage: errMsg
@@ -512,16 +508,12 @@ function ChatComponent({
         if (targets.length > 1 && insertedCount > 0) {
             if (needsDriveAuth) {
                 toast.info(
-                    `Inserted ${insertedCount} applicant${
-                        insertedCount > 1 ? "s" : ""
-                    }! Please authorize Google Drive to upload their CVs.`
+                    t("chat.insertedToastMultiDrive", { count: insertedCount })
                 );
                 startGoogleDriveOAuth();
             } else {
                 toast.success(
-                    `Inserted ${insertedCount} applicant${
-                        insertedCount > 1 ? "s" : ""
-                    } into system!`
+                    t("chat.insertedToastMulti", { count: insertedCount })
                 );
             }
         }
@@ -596,14 +588,24 @@ function ChatComponent({
                 );
                 const summaryLines = outcomes.map(({ cand, result }) => {
                     if (result?.outcome === "inserted") {
-                        const score = result.res?.score ?? "N/A";
-                        const status = result.res?.status ?? "Pending";
-                        return `- **${cand.displayName}**: Inserted into system (Match Score: **${score}%**, Status: **${status}**).`;
+                        const score = result.res?.score ?? t("common.na");
+                        const status = statusLabel(result.res?.status ?? "Pending");
+                        return t("chat.summaryInserted", {
+                            name: cand.displayName,
+                            score,
+                            status
+                        });
                     }
                     if (result?.outcome === "already_applied") {
-                        return `- **${cand.displayName}**: ${result.res?.message || "Already applied within the last 30 days."}`;
+                        return t("chat.summaryAlreadyApplied", {
+                            name: cand.displayName,
+                            message: result.res?.message || t("chat.alreadyApplied30d")
+                        });
                     }
-                    return `- **${cand.displayName}**: Failed to insert (${result?.error || "Unknown error"}).`;
+                    return t("chat.summaryFailed", {
+                        name: cand.displayName,
+                        error: result?.error || "Unknown error"
+                    });
                 });
                 if (summaryLines.length > 0) {
                     setMessages((previous) => [
@@ -633,8 +635,7 @@ function ChatComponent({
                     {
                         id: `temp-ai-${Date.now() + 1}`,
                         role: "ai",
-                        content:
-                            "Okay, the scanned applicant was not inserted into the system."
+                        content: t("chat.declinedInsertMsg")
                     }
                 ]);
                 return;
@@ -643,9 +644,9 @@ function ChatComponent({
 
         const defaultContent =
             uploadFiles.length > 1
-                ? `Scanning ${uploadFiles.length} PDFs`
+                ? t("chat.scanningMultipleMsg", { count: uploadFiles.length })
                 : uploadFiles.length === 1
-                ? `Uploaded ${uploadFiles[0].name}`
+                ? t("chat.uploadedSingleMsg", { name: uploadFiles[0].name })
                 : "";
 
         const userMessage = {
@@ -775,7 +776,7 @@ function ChatComponent({
             const aiMessage = {
                 id: `temp-ai-${Date.now() + 1}`,
                 role: "ai",
-                content: contentText || "Received response.",
+                content: contentText || t("chat.receivedResponse"),
                 insertCandidates
             };
 
@@ -806,7 +807,7 @@ function ChatComponent({
                 content:
                     error.response?.data?.detail ||
                     error.message ||
-                    "Sorry, something went wrong while processing your request.",
+                    t("chat.genericError"),
             };
 
             setMessages((previous) => [...previous, errorMessage]);
@@ -823,20 +824,29 @@ function ChatComponent({
                         type="button"
                         className="mobile-chat-header-btn"
                         onClick={onOpenMobileSidebar}
-                        aria-label="Open chat history"
+                        aria-label={t("chat.chatHistory")}
                         aria-controls="mobile-chat-sidebar"
                         aria-expanded={mobileSidebarOpen}
-                        title="Chat history"
+                        title={t("chat.chatHistory")}
                     >
                         <List size={20} aria-hidden="true" />
                     </button>
                 )}
                 <span
                     className="chat-conversation-title"
-                    title={conversationTitle || "New Chat"}
+                    title={conversationTitle || t("chat.newChat")}
                 >
-                    {conversationTitle || "New Chat"}
+                    {conversationTitle || t("chat.newChat")}
                 </span>
+
+                <Badge
+                    bg="secondary"
+                    className="d-inline-flex align-items-center gap-1 me-2 flex-shrink-0"
+                    title={t("nav.languageMenuHint")}
+                >
+                    <i className="bi bi-translate" aria-hidden="true"></i>
+                    <span>{t("chat.aiLanguageBadge", { language: languageInfo.nativeName })}</span>
+                </Badge>
 
                 <ChatDriveSyncModal />
 
@@ -845,8 +855,8 @@ function ChatComponent({
                         type="button"
                         className="mobile-chat-header-btn"
                         onClick={onNewChat}
-                        aria-label="Start new chat"
-                        title="New Chat"
+                        aria-label={t("chat.startNewChat")}
+                        title={t("chat.newChat")}
                     >
                         <Pen size={17} aria-hidden="true" />
                     </button>
@@ -861,7 +871,7 @@ function ChatComponent({
                 {historyLoading && (
                     <div className="chat-history-loading">
                         <Spinner animation="border" size="sm" />
-                        <span>Loading conversation...</span>
+                        <span>{t("chat.loadingConversation")}</span>
                     </div>
                 )}
 
@@ -873,11 +883,11 @@ function ChatComponent({
 
                 {!historyLoading && !historyError && messages.length === 0 && !isPending && (
                     <div className="chat-empty-state">
-                        <div className="empty-state-title">Welcome to ThemisCV</div>
+                        <div className="empty-state-title">{t("chat.welcomeTitle")}</div>
                         <div className="empty-state-subtitle">
                             {activeConversationId
-                                ? "No messages yet in this conversation. Send a message below to continue."
-                                : "Ask questions about applicants, analyze CVs, or upload one or more PDF CVs to scan and sync."}
+                                ? t("chat.emptyConversation")
+                                : t("chat.welcomeSubtitle")}
                         </div>
                     </div>
                 )}
@@ -934,8 +944,13 @@ function ChatComponent({
                                                             <span>
                                                                 {message.insertCandidates
                                                                     .length === 1
-                                                                    ? `Insert ${message.insertCandidates[0].displayName} into the system for ${message.insertCandidates[0].jobTitle}?`
-                                                                    : `Insert scanned applicants into the system for ${message.insertCandidates[0].jobTitle}?`}
+                                                                    ? t("chat.insertSingleTitle", {
+                                                                          name: message.insertCandidates[0].displayName,
+                                                                          job: message.insertCandidates[0].jobTitle,
+                                                                      })
+                                                                    : t("chat.insertMultiTitle", {
+                                                                          job: message.insertCandidates[0].jobTitle,
+                                                                      })}
                                                             </span>
                                                         </div>
 
@@ -960,7 +975,7 @@ function ChatComponent({
                                                                         )
                                                                     }
                                                                 >
-                                                                    Insert All
+                                                                    {t("chat.insertAll")}
                                                                 </Button>
                                                                 <Button
                                                                     type="button"
@@ -976,7 +991,7 @@ function ChatComponent({
                                                                         )
                                                                     }
                                                                 >
-                                                                    Dismiss All
+                                                                    {t("chat.dismissAll")}
                                                                 </Button>
                                                             </div>
                                                         )}
@@ -1015,8 +1030,7 @@ function ChatComponent({
                                                                                     aria-hidden="true"
                                                                                 />
                                                                                 <span>
-                                                                                    Inserting &amp;
-                                                                                    Scoring...
+                                                                                    {t("chat.insertingScoring")}
                                                                                 </span>
                                                                             </span>
                                                                         )}
@@ -1033,17 +1047,18 @@ function ChatComponent({
                                                                                         aria-hidden="true"
                                                                                     />
                                                                                     <span>
-                                                                                        Inserted (
+                                                                                        {statusLabel(
+                                                                                            cand
+                                                                                                .resultMeta
+                                                                                                ?.status ??
+                                                                                                "Pending"
+                                                                                        )}{" "}
+                                                                                        (
                                                                                         {cand
                                                                                             .resultMeta
                                                                                             ?.score ??
                                                                                             "N/A"}
-                                                                                        % ·{" "}
-                                                                                        {cand
-                                                                                            .resultMeta
-                                                                                            ?.status ??
-                                                                                            "Pending"}
-                                                                                        )
+                                                                                        %)
                                                                                     </span>
                                                                                 </Badge>
                                                                             </div>
@@ -1055,14 +1070,14 @@ function ChatComponent({
                                                                                 bg="warning"
                                                                                 text="dark"
                                                                             >
-                                                                                Already applied (30d)
+                                                                                {t("chat.alreadyApplied30d")}
                                                                             </Badge>
                                                                         )}
 
                                                                         {cand.status ===
                                                                             "dismissed" && (
                                                                             <span className="chat-insert-candidate-meta">
-                                                                                Skipped
+                                                                                {t("chat.skipped")}
                                                                             </span>
                                                                         )}
 
@@ -1088,8 +1103,8 @@ function ChatComponent({
                                                                                 >
                                                                                     {cand.status ===
                                                                                     "error"
-                                                                                        ? "Retry Insert"
-                                                                                        : "Yes, Insert Applicant"}
+                                                                                        ? t("chat.retryInsert")
+                                                                                        : t("chat.yesInsert")}
                                                                                 </Button>
                                                                                 <Button
                                                                                     type="button"
@@ -1106,7 +1121,7 @@ function ChatComponent({
                                                                                         )
                                                                                     }
                                                                                 >
-                                                                                    No
+                                                                                    {t("common.no")}
                                                                                 </Button>
                                                                             </>
                                                                         )}
@@ -1139,7 +1154,10 @@ function ChatComponent({
                                     <div className="chat-scan-status-text">
                                         <Spinner animation="border" size="sm" aria-hidden="true" />
                                         <span>
-                                            Scanning PDF {batchProgress.current} of {batchProgress.total}
+                                            {t("chat.scanningProgress", {
+                                                current: batchProgress.current,
+                                                total: batchProgress.total,
+                                            })}
                                             {batchProgress.fileName ? `: ${batchProgress.fileName}` : "..."}
                                         </span>
                                     </div>
@@ -1147,12 +1165,12 @@ function ChatComponent({
                                         className="chat-scan-progress"
                                         value={batchProgress.completed}
                                         max={batchProgress.total}
-                                        aria-label="Multi-PDF scanning progress"
+                                        aria-label={t("chat.scanningProgressAria")}
                                     />
                                 </div>
                             ) : (
                                 <div className="loading-message">
-                                    <span>Thinking...</span>
+                                    <span>{t("chat.thinking")}</span>
                                 </div>
                             )}
                         </div>

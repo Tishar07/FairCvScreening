@@ -4,10 +4,12 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import ThemisLogo from "../Assets/ThemisLogo.png";
 import GoogleLoginButton from "../Components/GoogleLoginButton";
 import { useAuth } from "../Hooks/useAuth";
+import { useLanguage } from "../Hooks/useLanguage";
 import { getSafeRedirectPath } from "../Services/authServices";
 
 export default function AuthPage() {
   const { isAuthenticated, isLoading } = useAuth();
+  const { language, languages, setLanguage, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [authError, setAuthError] = useState("");
@@ -17,11 +19,11 @@ export default function AuthPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Sign In | ThemisCV";
+    document.title = t("auth.pageTitle");
     return () => {
       document.title = previousTitle;
     };
-  }, []);
+  }, [t]);
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to={redirectPath} replace />;
@@ -45,12 +47,26 @@ export default function AuthPage() {
                 />
               </div>
 
-              <h1 className="h2 fw-bold mb-2">Welcome to ThemisCV</h1>
+              <h1 className="h2 fw-bold mb-2">{t("auth.welcomeTitle")}</h1>
 
               <p className="text-body-secondary mb-4">
-                Sign in to manage job applications and make fairer,
-                more transparent recruitment decisions.
+                {t("auth.welcomeSubtitle")}
               </p>
+
+              <div className="d-flex justify-content-center gap-2 mb-4" role="group" aria-label={t("nav.selectLanguage")}>
+                {languages.map((langOption) => (
+                  <button
+                    key={langOption.code}
+                    type="button"
+                    onClick={() => setLanguage(langOption.code)}
+                    className={`btn btn-sm rounded-pill px-3 ${
+                      language === langOption.code ? "btn-primary" : "btn-outline-secondary"
+                    }`}
+                  >
+                    {langOption.nativeName}
+                  </button>
+                ))}
+              </div>
 
               {authError && (
                 <Alert variant="danger" role="alert" className="text-start small">
@@ -60,7 +76,7 @@ export default function AuthPage() {
 
               <div className="text-start mb-2">
                 <p className="form-label fw-semibold mb-0" id="google-signin-label">
-                  Sign in to your account
+                  {t("auth.signInLabel")}
                 </p>
               </div>
 
@@ -84,21 +100,21 @@ export default function AuthPage() {
                   role="status"
                 >
                   <Spinner animation="border" size="sm" aria-hidden="true" />
-                  <span>Signing in...</span>
+                  <span>{t("auth.signingIn")}</span>
                 </div>
               )}
 
               <div className="d-flex align-items-center gap-3 my-4">
                 <hr className="flex-grow-1" />
                 <span className="text-body-secondary small">
-                  SECURE ACCESS
+                  {t("auth.secureAccess")}
                 </span>
                 <hr className="flex-grow-1" />
               </div>
 
               <p className="text-body-secondary small mb-0">
                 <i className="bi bi-lock me-2" aria-hidden="true"></i>
-                Your account is protected by Google authentication.
+                {t("auth.protectedByGoogle")}
               </p>
             </Card.Body>
           </Card>
@@ -106,8 +122,7 @@ export default function AuthPage() {
       </main>
 
       <footer className="text-center py-3 text-body-secondary small">
-        © {new Date().getFullYear()} ThemisCV · Fairer recruitment through
-        technology
+        © {new Date().getFullYear()} ThemisCV · {t("auth.footer")}
       </footer>
     </div>
   );

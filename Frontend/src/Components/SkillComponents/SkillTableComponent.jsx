@@ -6,7 +6,10 @@ import "../../Style/SkillTableComponent.css";
 import SkillAddViewEditComponent from "./SkillAddViewEditComponent";
 import SkillDeleteModalComponent from "./SkillDeleteModalComponent";
 import { useGetSkills } from "../../Hooks/skillHooks/useSkills";
+import { useDebouncedValue } from "../../Hooks/useDebouncedValue";
 import { useDeleteSkill } from "../../Hooks/skillHooks/deleteSkillHook";
+import { useLanguage } from "../../Hooks/useLanguage";
+import { getDataTableLanguage } from "../../i18n/dataTableLocale";
 
 // oxlint-disable-next-line react-hooks/rules-of-hooks
 DataTable.use(DT);
@@ -20,6 +23,7 @@ const escapeHtml = (str) =>
         .replace(/'/g, "&#39;");
 
 export default function SkillTableComponent() {
+    const { language, t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
     const [selectedSkillId, setSelectedSkillId] = useState(null);
     const [selectedSkill, setSelectedSkill] = useState(null);
@@ -29,6 +33,7 @@ export default function SkillTableComponent() {
 
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const debouncedSearch = useDebouncedValue(search, 300, () => setCurrentPage(1));
 
     const deleteSkillMutation = useDeleteSkill();
     const {
@@ -37,16 +42,16 @@ export default function SkillTableComponent() {
         isError,
         error,
         isFetching
-    } = useGetSkills(currentPage);
+    } = useGetSkills(currentPage, debouncedSearch);
 
     const handleConfirmDelete = async (skillId) => {
         try {
             await deleteSkillMutation.mutateAsync(skillId);
-            toast.success("Skill deleted successfully!");
+            toast.success(t("skills.deletedToast"));
             setShowDeleteModal(false);
             setSelectedSkill(null);
         } catch (err) {
-            toast.error(err?.message || "Failed to delete skill.");
+            toast.error(err?.message || t("skills.deleteFailedToast"));
         }
     };
 
@@ -57,10 +62,10 @@ export default function SkillTableComponent() {
                 name: skill.name,
                 jobsCount: skill.jobsCount ?? 0,
                 dateCreated: skill.createdAt
-                    ? new Date(skill.createdAt).toLocaleDateString()
-                    : "N/A"
+                    ? new Date(skill.createdAt).toLocaleDateString(language)
+                    : t("common.na")
             })),
-        [skillsData]
+        [skillsData, language, t]
     );
 
     const totalSkills = skillsData?.totalSkills ?? 0;
@@ -81,20 +86,20 @@ export default function SkillTableComponent() {
 
     const columns = [
         {
-            title: "Skill Name",
+            title: t("skills.colName"),
             data: "name"
         },
         {
-            title: "Linked Jobs",
+            title: t("skills.colLinkedJobs"),
             data: "jobsCount",
-            render: (value) => `${value} ${value === 1 ? "job" : "jobs"}`
+            render: (value) => t("skills.jobsCount", { count: value })
         },
         {
-            title: "Date Created",
+            title: t("skills.colDateCreated"),
             data: "dateCreated"
         },
         {
-            title: "Actions",
+            title: t("skills.colActions"),
             data: null,
             orderable: false,
             searchable: false,
@@ -104,14 +109,14 @@ export default function SkillTableComponent() {
                         type="button"
                         class="btn btn-sm btn-outline-primary view-edit-btn"
                         data-id="${escapeHtml(row.id)}">
-                        View/Edit
+                        ${escapeHtml(t("skills.viewEdit"))}
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-sm btn-outline-danger delete-btn"
                         data-id="${escapeHtml(row.id)}">
-                        Delete
+                        ${escapeHtml(t("common.delete"))}
                     </button>
                 </div>
             `
@@ -147,14 +152,6 @@ export default function SkillTableComponent() {
         };
     }, [data]);
 
-    // Custom search
-    useEffect(() => {
-        const table = tableRef.current?.dt();
-        if (table) {
-            table.search(search).draw();
-        }
-    }, [search]);
-
     // Update DataTable when API data changes
     useEffect(() => {
         const table = tableRef.current?.dt();
@@ -168,7 +165,7 @@ export default function SkillTableComponent() {
     if (isLoading) {
         return (
             <div className="p-4 text-center">
-                Loading skills...
+                {t("skills.loading")}
             </div>
         );
     }
@@ -176,7 +173,7 @@ export default function SkillTableComponent() {
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load skills"}
+                {error?.message || t("skills.loadError")}
             </div>
         );
     }
@@ -186,15 +183,15 @@ export default function SkillTableComponent() {
             {/* Header */}
             <div className="skill-table-header">
                 <div>
-                    <h5>Skills Management</h5>
+                    <h5>{t("skills.tableTitle")}</h5>
 
                     <p>
-                        Manage and organize the skills used for job matching.
+                        {t("skills.tableSubtitle")}
                     </p>
 
                     <small>
-                        {totalSkills} total skills
-                        {isFetching && " · Updating..."}
+                        {t("skills.totalCount", { count: totalSkills })}
+                        {isFetching && t("skills.updating")}
                     </small>
                 </div>
 
@@ -204,8 +201,8 @@ export default function SkillTableComponent() {
 
                     <input
                         type="text"
-                        placeholder="Search skills..."
-                        aria-label="Search skills"
+                        placeholder={t("skills.searchPlaceholder")}
+                        aria-label={t("skills.searchAria")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
@@ -215,7 +212,7 @@ export default function SkillTableComponent() {
                             type="button"
                             onClick={() => setSearch("")}
                             className="clear-search"
-                            aria-label="Clear search"
+                            aria-label={t("skills.clearSearchAria")}
                         >
                             <i className="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
@@ -229,22 +226,23 @@ export default function SkillTableComponent() {
                 ref={wrapperRef}
             >
                 <DataTable
+                    key={language}
                     ref={tableRef}
                     data={data}
                     columns={columns}
                     className="display skill-data-table"
                     options={{
                         paging: false,
-                        searching: true,
+                        searching: false,
                         ordering: true,
                         lengthChange: false,
                         info: false,
                         autoWidth: false,
                         scrollX: true,
-                        language: {
-                            emptyTable: "No skills available",
-                            zeroRecords: "No matching skills found"
-                        },
+                        language: getDataTableLanguage(t, {
+                            emptyTable: t("skills.emptyTable"),
+                            zeroRecords: t("skills.zeroRecords")
+                        }),
                         dom: "rt"
                     }}
                 />
@@ -253,7 +251,7 @@ export default function SkillTableComponent() {
             {/* Server-side pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <small>
-                    Page {currentPage} of {totalPages || 1}
+                    {t("common.pageOf", { page: currentPage, total: totalPages || 1 })}
                 </small>
 
                 <div className="d-flex gap-2">
@@ -263,7 +261,7 @@ export default function SkillTableComponent() {
                         disabled={currentPage === 1 || isFetching}
                         onClick={() => setCurrentPage((p) => p - 1)}
                     >
-                        Previous
+                        {t("common.previous")}
                     </button>
 
                     <button
@@ -272,7 +270,7 @@ export default function SkillTableComponent() {
                         disabled={currentPage >= totalPages || isFetching}
                         onClick={() => setCurrentPage((p) => p + 1)}
                     >
-                        Next
+                        {t("common.next")}
                     </button>
                 </div>
             </div>

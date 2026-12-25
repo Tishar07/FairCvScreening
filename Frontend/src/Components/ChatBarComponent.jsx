@@ -14,6 +14,7 @@ import {
 import "../Style/ChatBarComponent.css";
 import { useJobs } from "../Hooks/jobHooks/useJobs";
 import { useTheme } from "../Hooks/useTheme";
+import { useLanguage } from "../Hooks/useLanguage";
 
 const DEFAULT_JOBS = [
     { id: 3, title: "HR Generalist & Talent Specialist", department: "Human Resources" }
@@ -59,6 +60,7 @@ function ChatBarComponent({
     const [isDragging, setIsDragging] = useState(false);
 
     const { theme } = useTheme();
+    const { t } = useLanguage();
     const fileInputRef = useRef(null);
     const formRef = useRef(null);
     const textareaRef = useRef(null);
@@ -126,7 +128,7 @@ function ChatBarComponent({
 
             setFileWarning(
                 skippedNonPdf
-                    ? "Multi-file scanning supports PDF files only. Non-PDF files were skipped."
+                    ? t("chat.nonPdfSkipped")
                     : ""
             );
 
@@ -247,18 +249,18 @@ function ChatBarComponent({
         (!message.trim() && files.length === 0);
 
     const submitTitle = !selectedJob
-        ? "Please select a job first"
+        ? t("chat.selectJobFirst")
         : (!message.trim() && files.length === 0)
-        ? "Type a message or attach PDFs"
+        ? t("chat.typeOrAttach")
         : files.length > 1
-        ? `Scan ${files.length} PDFs`
-        : "Send message";
+        ? t("chat.scanMultiple", { count: files.length })
+        : t("chat.sendMessage");
 
     const inputPlaceholder = placeholder
         ? placeholder
         : selectedJob
-        ? `Ask about ${selectedJob.title || selectedJob} or drop PDF CVs to scan...`
-        : "Select a job to start chatting...";
+        ? t("chat.placeholderWithJob", { job: selectedJob.title || selectedJob })
+        : t("chat.placeholderNoJob");
 
     return (
         <div
@@ -276,7 +278,7 @@ function ChatBarComponent({
                 >
                     <ExclamationCircle size={15} aria-hidden="true" />
                     <span>
-                        Failed to load jobs. Using default jobs.
+                        {t("chat.jobsLoadError")}
                     </span>
                 </div>
             )}
@@ -289,7 +291,7 @@ function ChatBarComponent({
                 >
                     <ExclamationCircle size={15} aria-hidden="true" />
                     <span>
-                        Please select a job before sending your message.
+                        {t("chat.selectJobError")}
                     </span>
                 </div>
             )}
@@ -309,7 +311,7 @@ function ChatBarComponent({
                     {files.length > 1 && (
                         <div className="selected-files-header">
                             <span className="selected-files-count">
-                                {files.length} PDFs ready for scanning
+                                {t("chat.pdfsReady", { count: files.length })}
                             </span>
                             <button
                                 type="button"
@@ -317,7 +319,7 @@ function ChatBarComponent({
                                 onClick={clearAllFiles}
                                 disabled={loading}
                             >
-                                Clear all
+                                {t("chat.clearAll")}
                             </button>
                         </div>
                     )}
@@ -370,7 +372,7 @@ function ChatBarComponent({
             >
                 {isDragging && (
                     <div className="chat-drop-hint" aria-live="polite">
-                        Drop PDF CVs here to scan
+                        {t("chat.dropHint")}
                     </div>
                 )}
 
@@ -379,7 +381,7 @@ function ChatBarComponent({
                     data-replicated-value={message || " "}
                 >
                     <label htmlFor={inputId} className="visually-hidden">
-                        Chat prompt message
+                        {t("chat.promptAria")}
                     </label>
                     <textarea
                         ref={textareaRef}
@@ -407,8 +409,8 @@ function ChatBarComponent({
                             className="chat-bar-button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={loading}
-                            title="Upload PDFs or file"
-                            aria-label="Upload PDFs or file"
+                            title={t("chat.uploadTooltip")}
+                            aria-label={t("chat.uploadTooltip")}
                         >
                             <Paperclip size={20} aria-hidden="true" />
                         </button>
@@ -436,12 +438,12 @@ function ChatBarComponent({
                                 disabled={loading || jobsLoading}
                                 title={
                                     selectedJob
-                                        ? `Selected Job: ${
-                                              selectedJob.title || selectedJob
-                                          }`
-                                        : "Select a job"
+                                        ? t("chat.selectedJobTitle", {
+                                              job: selectedJob.title || selectedJob,
+                                          })
+                                        : t("chat.selectJob")
                                 }
-                                aria-label="Select job opening"
+                                aria-label={t("chat.selectJobAria")}
                                 aria-invalid={jobError ? "true" : "false"}
                                 aria-errormessage={
                                     jobError ? "job-error-msg" : undefined
@@ -455,10 +457,10 @@ function ChatBarComponent({
 
                                 <span className="job-toggle-label">
                                     {jobsLoading
-                                        ? "Loading Jobs..."
+                                        ? t("chat.loadingJobs")
                                         : selectedJob
                                         ? selectedJob.title || selectedJob
-                                        : "Select Job"}
+                                        : t("chat.selectJob")}
                                 </span>
 
                                 <ChevronDown
@@ -470,7 +472,7 @@ function ChatBarComponent({
 
                             <Dropdown.Menu className={`dropdown-menu-${theme} job-dropdown-menu shadow-lg`}>
                                 <Dropdown.Header className="job-menu-header">
-                                    Select Job Opening
+                                    {t("chat.selectJobOpening")}
                                 </Dropdown.Header>
 
                                 {selectedJob && (
@@ -483,7 +485,7 @@ function ChatBarComponent({
                                         >
                                             <X size={16} aria-hidden="true" />
                                             <span>
-                                                Clear job selection
+                                                {t("chat.clearJob")}
                                             </span>
                                         </Dropdown.Item>
 

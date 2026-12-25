@@ -38,6 +38,7 @@ def list_all_skills(
 def list_skills(
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
+    search: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -47,6 +48,7 @@ def list_skills(
             created_by=current_user.id,
             page=page,
             page_size=page_size,
+            search=search,
         )
     except HTTPException:
         raise

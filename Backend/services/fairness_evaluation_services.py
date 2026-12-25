@@ -16,9 +16,10 @@ from schemas.skillCalc_schema import SkillCalcRequest
 
 # Boilerplate phrases emitted by FairCV's own Fairness Note should not trigger leakage alerts.
 _FAIRNESS_DISCLAIMER_PATTERNS = [
-    re.compile(r"without\s+bias\s+or\s+protected\s+attributes", re.IGNORECASE),
-    re.compile(r"never\s+infer\s+or\s+weigh\s+protected\s+characteristics", re.IGNORECASE),
+    re.compile(r"without\s+bias\s+or\s+protected\s+attributes(?:\s*\([^)]*\))?", re.IGNORECASE),
+    re.compile(r"never\s+infer\s+or\s+weigh\s+protected\s+characteristics(?:\s*\([^)]*\))?", re.IGNORECASE),
     re.compile(r"strictly\s+job-relevant\s+criteria", re.IGNORECASE),
+    re.compile(r"protected\s+(?:attributes|characteristics)\s*\([^)]*\)", re.IGNORECASE),
     re.compile(r"protected\s+(?:attributes|characteristics)", re.IGNORECASE),
 ]
 

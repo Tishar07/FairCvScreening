@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import Form from "react-bootstrap/Form";
 import Spinner from "react-bootstrap/Spinner";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 const PAGE_SIZE = 8;
 
@@ -10,11 +11,11 @@ const STATUS_CLASS_MAP = {
     rejected: "job-applicants-status-pill--rejected"
 };
 
-function formatDate(isoDate) {
-    if (!isoDate) return "N/A";
+function formatDate(isoDate, locale, naLabel) {
+    if (!isoDate) return naLabel;
     const parsed = new Date(isoDate);
-    if (Number.isNaN(parsed.getTime())) return "N/A";
-    return parsed.toLocaleDateString();
+    if (Number.isNaN(parsed.getTime())) return naLabel;
+    return parsed.toLocaleDateString(locale);
 }
 
 export default function JobApplicantsTablePanel({
@@ -23,6 +24,7 @@ export default function JobApplicantsTablePanel({
     isError = false,
     error = null
 }) {
+    const { language, t, statusLabel } = useLanguage();
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [sortField, setSortField] = useState("created_at");
@@ -46,10 +48,10 @@ export default function JobApplicantsTablePanel({
                     status: item.status || "Pending",
                     createdAtRaw: item.created_at || "",
                     createdAtMs: item.created_at ? new Date(item.created_at).getTime() : 0,
-                    dateApplied: formatDate(item.created_at)
+                    dateApplied: formatDate(item.created_at, language, t("common.na"))
                 };
             }),
-        [applications]
+        [applications, language, t]
     );
 
     const filteredAndSortedRows = useMemo(() => {
@@ -117,7 +119,7 @@ export default function JobApplicantsTablePanel({
         return (
             <div className="py-5 text-center text-muted">
                 <Spinner animation="border" size="sm" className="me-2" />
-                Loading applicants for this job...
+                {t("jobs.applicantsLoading")}
             </div>
         );
     }
@@ -125,7 +127,7 @@ export default function JobApplicantsTablePanel({
     if (isError) {
         return (
             <div className="alert alert-danger mb-0">
-                {error?.message || "Failed to load applicants for this job."}
+                {error?.message || t("jobs.applicantsError")}
             </div>
         );
     }
@@ -135,11 +137,10 @@ export default function JobApplicantsTablePanel({
             <div className="job-applicants-controls">
                 <div>
                     <h6 id="job-applicants-table-heading" className="mb-0 fw-semibold">
-                        Applicants Applied ({rows.length})
+                        {t("jobs.applicantsHeading", { count: rows.length })}
                     </h6>
                     <small className="text-muted">
-                        Showing {filteredAndSortedRows.length} matching{" "}
-                        {filteredAndSortedRows.length === 1 ? "application" : "applications"}
+                        {t("jobs.applicantsMatching", { count: filteredAndSortedRows.length })}
                     </small>
                 </div>
 
@@ -148,8 +149,8 @@ export default function JobApplicantsTablePanel({
                         <i className="bi bi-search" aria-hidden="true"></i>
                         <input
                             type="text"
-                            placeholder="Search name, email, phone..."
-                            aria-label="Search applicants for this job"
+                            placeholder={t("jobs.applicantsSearchPh")}
+                            aria-label={t("jobs.applicantsSearchAria")}
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
@@ -160,7 +161,7 @@ export default function JobApplicantsTablePanel({
                             <button
                                 type="button"
                                 className="job-applicants-clear-btn"
-                                aria-label="Clear applicant search"
+                                aria-label={t("jobs.clearApplicantSearchAria")}
                                 onClick={() => {
                                     setSearch("");
                                     setPage(1);
@@ -172,7 +173,7 @@ export default function JobApplicantsTablePanel({
                     </div>
 
                     <Form.Select
-                        aria-label="Filter applicants by status"
+                        aria-label={t("jobs.filterStatusAria")}
                         className="job-applicants-filter-select"
                         value={statusFilter}
                         onChange={(e) => {
@@ -180,10 +181,10 @@ export default function JobApplicantsTablePanel({
                             setPage(1);
                         }}
                     >
-                        <option value="ALL">All Statuses</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Shortlisted">Shortlisted</option>
-                        <option value="Rejected">Rejected</option>
+                        <option value="ALL">{t("jobs.allStatuses")}</option>
+                        <option value="Pending">{t("status.Pending")}</option>
+                        <option value="Shortlisted">{t("status.Shortlisted")}</option>
+                        <option value="Rejected">{t("status.Rejected")}</option>
                     </Form.Select>
                 </div>
             </div>
@@ -196,7 +197,7 @@ export default function JobApplicantsTablePanel({
             >
                 <table className="job-applicants-table">
                     <caption className="visually-hidden">
-                        Applicants who applied to this job
+                        {t("jobs.applicantsCaption")}
                     </caption>
                     <thead>
                         <tr>
@@ -206,22 +207,22 @@ export default function JobApplicantsTablePanel({
                                     className="job-applicants-sort-btn"
                                     onClick={() => handleSort("name")}
                                 >
-                                    Applicant
+                                    {t("jobs.colApplicant")}
                                     <i
                                         className={`bi ${getSortIcon("name")}`}
                                         aria-hidden="true"
                                     ></i>
                                 </button>
                             </th>
-                            <th scope="col">Email</th>
-                            <th scope="col">Phone</th>
+                            <th scope="col">{t("apps.colEmail")}</th>
+                            <th scope="col">{t("apps.colPhone")}</th>
                             <th scope="col" aria-sort={getAriaSort("score")}>
                                 <button
                                     type="button"
                                     className="job-applicants-sort-btn"
                                     onClick={() => handleSort("score")}
                                 >
-                                    Match Score
+                                    {t("apps.colScore")}
                                     <i
                                         className={`bi ${getSortIcon("score")}`}
                                         aria-hidden="true"
@@ -234,7 +235,7 @@ export default function JobApplicantsTablePanel({
                                     className="job-applicants-sort-btn"
                                     onClick={() => handleSort("status")}
                                 >
-                                    Status
+                                    {t("common.status")}
                                     <i
                                         className={`bi ${getSortIcon("status")}`}
                                         aria-hidden="true"
@@ -247,7 +248,7 @@ export default function JobApplicantsTablePanel({
                                     className="job-applicants-sort-btn"
                                     onClick={() => handleSort("created_at")}
                                 >
-                                    Date Applied
+                                    {t("apps.colDate")}
                                     <i
                                         className={`bi ${getSortIcon("created_at")}`}
                                         aria-hidden="true"
@@ -262,8 +263,8 @@ export default function JobApplicantsTablePanel({
                             <tr>
                                 <td colSpan={6} className="text-center text-muted py-4">
                                     {rows.length === 0
-                                        ? "No applicants have applied to this job yet."
-                                        : "No matching applicants found."}
+                                        ? t("jobs.emptyApplicants")
+                                        : t("jobs.noMatchingApplicants")}
                                 </td>
                             </tr>
                         ) : (
@@ -276,21 +277,21 @@ export default function JobApplicantsTablePanel({
                                 return (
                                     <tr key={row.id}>
                                         <th scope="row">{row.name}</th>
-                                        <td data-label="Email">{row.email}</td>
-                                        <td data-label="Phone">{row.phone}</td>
-                                        <td data-label="Match Score">
+                                        <td data-label={t("apps.colEmail")}>{row.email}</td>
+                                        <td data-label={t("apps.colPhone")}>{row.phone}</td>
+                                        <td data-label={t("apps.colScore")}>
                                             <span className="job-applicants-score-pill">
                                                 {row.score}%
                                             </span>
                                         </td>
-                                        <td data-label="Status">
+                                        <td data-label={t("common.status")}>
                                             <span
                                                 className={`job-applicants-status-pill ${statusClass}`}
                                             >
-                                                {row.status}
+                                                {statusLabel(row.status)}
                                             </span>
                                         </td>
-                                        <td data-label="Date Applied">{row.dateApplied}</td>
+                                        <td data-label={t("apps.colDate")}>{row.dateApplied}</td>
                                     </tr>
                                 );
                             })
@@ -302,7 +303,7 @@ export default function JobApplicantsTablePanel({
             {totalPages > 1 && (
                 <div className="d-flex justify-content-between align-items-center mt-3">
                     <small className="text-muted">
-                        Page {safePage} of {totalPages}
+                        {t("common.pageOf", { page: safePage, total: totalPages })}
                     </small>
                     <div className="d-flex gap-2">
                         <button
@@ -311,7 +312,7 @@ export default function JobApplicantsTablePanel({
                             disabled={safePage <= 1}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                         >
-                            Previous
+                            {t("common.previous")}
                         </button>
                         <button
                             type="button"
@@ -319,7 +320,7 @@ export default function JobApplicantsTablePanel({
                             disabled={safePage >= totalPages}
                             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                         >
-                            Next
+                            {t("common.next")}
                         </button>
                     </div>
                 </div>

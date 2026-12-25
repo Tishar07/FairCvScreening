@@ -1,6 +1,7 @@
 import api from "./axios";
 import { createConversation } from "../Services/conversationService";
 import { clearStoredToken, getStoredToken } from "../Services/authServices";
+import { getStoredLanguage } from "../i18n/translations";
 
 const resolveTitleSeed = (message, uploadFiles) => {
     const trimmed = (message || "").trim();
@@ -24,7 +25,11 @@ const sendChatBatchStream = async ({
 }) => {
     const baseUrl = (import.meta.env.VITE_SERVER_URL || "").replace(/\/+$/, "");
     const token = getStoredToken();
-    const headers = {};
+    const language = getStoredLanguage();
+    const headers = {
+        "X-App-Language": language,
+        "Accept-Language": language,
+    };
     if (token) {
         headers.Authorization = `Bearer ${token}`;
     }
@@ -143,6 +148,7 @@ export const sendChatMessage = async ({
 
     const formData = new FormData();
     formData.append("message", message || "");
+    formData.append("language", getStoredLanguage());
 
     if (jobId !== undefined && jobId !== null) {
         formData.append("job_id", jobId);

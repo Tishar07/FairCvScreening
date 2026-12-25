@@ -54,11 +54,18 @@ def get_all_jobs(db: Session = Depends(get_db),current_user: User = Depends(get_
 def list_jobs(
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
+    search: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     try:
-        jobs = get_jobs(db=db,created_by= current_user.id , page=page,page_size= page_size)
+        jobs = get_jobs(
+            db=db,
+            created_by=current_user.id,
+            page=page,
+            page_size=page_size,
+            search=search,
+        )
         return jobs
     except Exception as e:
         print(e)

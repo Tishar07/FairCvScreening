@@ -10,6 +10,7 @@ import { useGoogleLogin as useGoogleOAuthLogin } from "@react-oauth/google";
 import { toast } from "react-toastify";
 import { useChatCvs, useUploadPendingChatCvs } from "../Hooks/useDrive";
 import { GOOGLE_DRIVE_SCOPES } from "../Services/authServices";
+import { useLanguage } from "../Hooks/useLanguage";
 
 const formatChatCvFilename = (filePath) => {
     if (!filePath) {
@@ -27,6 +28,7 @@ const isDriveAuthError = (error) => {
 };
 
 function ChatDriveSyncModal() {
+    const { t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
     const { data: chatCvs = [], isLoading: listLoading } = useChatCvs();
     const uploadMutation = useUploadPendingChatCvs();
@@ -44,16 +46,16 @@ function ChatDriveSyncModal() {
         if (uploadedCount > 0 && failedCount === 0) {
             const folderName = result?.folder?.user_folder_name || "ThemisCV";
             toast.success(
-                `Uploaded ${uploadedCount} PDF${uploadedCount > 1 ? "s" : ""} to Google Drive (${folderName}).`
+                t("drive.uploadSuccessToast", { count: uploadedCount, folder: folderName })
             );
         } else if (uploadedCount > 0 && failedCount > 0) {
             toast.warning(
-                `Uploaded ${uploadedCount} PDF(s); ${failedCount} failed to upload.`
+                t("drive.uploadPartialToast", { uploaded: uploadedCount, failed: failedCount })
             );
         } else if (failedCount > 0) {
-            toast.error(`Failed to upload ${failedCount} PDF(s) to Google Drive.`);
+            toast.error(t("drive.uploadFailedToast", { count: failedCount }));
         } else {
-            toast.info("All scanned PDFs are already synced to Google Drive.");
+            toast.info(t("drive.allSyncedToast"));
         }
         return result;
     };
@@ -63,26 +65,24 @@ function ChatDriveSyncModal() {
         scope: GOOGLE_DRIVE_SCOPES,
         onSuccess: async (tokenResponse) => {
             if (!tokenResponse?.access_token) {
-                toast.error("Google did not return a Drive access token.");
+                toast.error(t("drive.noTokenToast"));
                 return;
             }
             try {
                 await runDriveUpload(tokenResponse.access_token);
             } catch (error) {
                 toast.error(
-                    error?.response?.data?.detail ||
-                        "Could not upload pending PDFs to Google Drive."
+                    error?.response?.data?.detail || t("drive.uploadPendingError")
                 );
             }
         },
         onError: (errorResponse) => {
             toast.error(
-                errorResponse?.error_description ||
-                    "Google Drive authorization failed."
+                errorResponse?.error_description || t("drive.authFailedToast")
             );
         },
         onNonOAuthError: () => {
-            toast.info("Google Drive authorization popup was closed.");
+            toast.info(t("drive.popupClosedToast"));
         },
     });
 
@@ -95,13 +95,12 @@ function ChatDriveSyncModal() {
             await runDriveUpload();
         } catch (error) {
             if (isDriveAuthError(error)) {
-                toast.info("Please authorize Google Drive access to upload your PDFs.");
+                toast.info(t("drive.authorizeHintToast"));
                 startGoogleDriveOAuth();
                 return;
             }
             toast.error(
-                error?.response?.data?.detail ||
-                    "Failed to upload PDFs to Google Drive."
+                error?.response?.data?.detail || t("drive.uploadErrorFallback")
             );
         }
     };
@@ -119,7 +118,7 @@ function ChatDriveSyncModal() {
                         className="chat-drive-pill pending"
                         onClick={handleSyncClick}
                         disabled={uploadMutation.isPending}
-                        title="Upload pending scanned PDFs to Google Drive"
+                        title={t("drive.uploadPendingTooltip")}
                     >
                         {uploadMutation.isPending ? (
                             <Spinner animation="border" size="sm" aria-hidden="true" />
@@ -128,8 +127,8 @@ function ChatDriveSyncModal() {
                         )}
                         <span>
                             {uploadMutation.isPending
-                                ? "Syncing..."
-                                : `Sync Drive (${pendingCount})`}
+                                ? t("drive.syncing")
+                                : t("drive.syncDrive", { count: pendingCount })}
                         </span>
                     </button>
                 ) : (
@@ -137,10 +136,10 @@ function ChatDriveSyncModal() {
                         type="button"
                         className="chat-drive-pill synced"
                         onClick={() => setShowModal(true)}
-                        title="View scanned PDFs synced to Google Drive"
+                        title={t("drive.viewSyncedTooltip")}
                     >
                         <CloudCheck size={15} aria-hidden="true" />
-                        <span>Drive Synced ({uploadedCvs.length})</span>
+                        <span>{t("drive.driveSynced", { count: uploadedCvs.length })}</span>
                     </button>
                 )}
 
@@ -149,8 +148,8 @@ function ChatDriveSyncModal() {
                         type="button"
                         className="chat-drive-list-btn"
                         onClick={() => setShowModal(true)}
-                        aria-label="View scanned PDFs and Drive sync status"
-                        title="View scanned PDFs"
+                        aria-label={t("drive.viewStatusAria")}
+                        title={t("drive.viewScannedTooltip")}
                     >
                         <FileEarmarkPdf size={14} aria-hidden="true" />
                     </button>
@@ -167,18 +166,18 @@ function ChatDriveSyncModal() {
                 <Modal.Header closeButton className="border-secondary">
                     <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
                         <CloudArrowUp size={18} aria-hidden="true" />
-                        <span>Scanned PDFs &amp; Google Drive</span>
+                        <span>{t("drive.modalTitle")}</span>
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body className="small">
                     {listLoading ? (
                         <div className="d-flex align-items-center justify-content-center gap-2 py-4 text-body-secondary">
                             <Spinner animation="border" size="sm" aria-hidden="true" />
-                            <span>Loading scanned PDFs...</span>
+                            <span>{t("drive.loadingPdfs")}</span>
                         </div>
                     ) : chatCvs.length === 0 ? (
                         <p className="text-body-secondary mb-0">
-                            No PDFs scanned in chat yet.
+                            {t("drive.noPdfs")}
                         </p>
                     ) : (
                         <div className="chat-drive-modal-list">
@@ -208,7 +207,7 @@ function ChatDriveSyncModal() {
 
                                         <div className="d-flex align-items-center gap-2 flex-shrink-0">
                                             <Badge bg={isSynced ? "success" : "warning"} text={isSynced ? undefined : "dark"}>
-                                                {isSynced ? "Synced" : "Pending"}
+                                                {isSynced ? t("drive.synced") : t("drive.pending")}
                                             </Badge>
                                             {isSynced && (
                                                 <a
@@ -216,9 +215,9 @@ function ChatDriveSyncModal() {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
-                                                    aria-label={`Open ${fileName} in Google Drive`}
+                                                    aria-label={t("drive.openInDriveAria", { name: fileName })}
                                                 >
-                                                    <span>Open</span>
+                                                    <span>{t("common.open")}</span>
                                                     <BoxArrowUpRight size={12} aria-hidden="true" />
                                                 </a>
                                             )}
@@ -237,7 +236,7 @@ function ChatDriveSyncModal() {
                         onClick={() => setShowModal(false)}
                         className="rounded-pill px-3"
                     >
-                        Close
+                        {t("common.close")}
                     </Button>
                     {pendingCount > 0 && (
                         <Button
@@ -253,8 +252,8 @@ function ChatDriveSyncModal() {
                             )}
                             <span>
                                 {uploadMutation.isPending
-                                    ? "Uploading..."
-                                    : `Upload Pending (${pendingCount})`}
+                                    ? t("drive.uploading")
+                                    : t("drive.uploadPending", { count: pendingCount })}
                             </span>
                         </Button>
                     )}

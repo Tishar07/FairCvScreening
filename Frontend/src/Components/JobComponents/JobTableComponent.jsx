@@ -4,13 +4,27 @@ import DT from "datatables.net-dt";
 import "../../Style/JobTableComponent.css";
 import JobAddViewEditComponent from "./JobAddViewEditComponent";
 import { useGetJobs, useJobs } from "../../Hooks/jobHooks/useJobs";
+import { useDebouncedValue } from "../../Hooks/useDebouncedValue";
 import DeleteModalComponent from "./JobDeleteModelComponent";
 import { useDeleteJob } from "../../Hooks/jobHooks/deleteJobHook";
+import { useLanguage } from "../../Hooks/useLanguage";
+import { getDataTableLanguage } from "../../i18n/dataTableLocale";
 
 
 DataTable.use(DT);
 
+const formatDateMMDDYYYY = (value, fallback) => {
+    if (!value) return fallback;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return fallback;
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${month}/${day}/${year}`;
+};
+
 export default function JobTableComponent() {
+    const { language, t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
     const [selectedJobId, setSelectedJobId] = useState(null);
     const [selectedJob, setSelectedJob] = useState(null);
@@ -20,6 +34,7 @@ export default function JobTableComponent() {
 
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const debouncedSearch = useDebouncedValue(search, 300, () => setCurrentPage(1));
     
     const deleteJobMutation = useDeleteJob();
     const {
@@ -28,7 +43,7 @@ export default function JobTableComponent() {
         isError,
         error,
         isFetching
-    } = useGetJobs(currentPage);
+    } = useGetJobs(currentPage, debouncedSearch);
     //Delete Job call
     const handleConfirmDelete = async (jobId) => {
         try {
@@ -52,9 +67,7 @@ export default function JobTableComponent() {
         location: job.location,
         openings: job.numOpenings,
         department: job.department,
-        dateCreated: job.createdAt
-            ? new Date(job.createdAt).toLocaleDateString()
-            : "N/A"
+        dateCreated: formatDateMMDDYYYY(job.createdAt, t("common.na"))
     }));
     console.log(data);
 
@@ -80,36 +93,42 @@ export default function JobTableComponent() {
     // DataTable columns
     const columns = [
         {
-            title: "Job Title",
+            title: t("jobs.colTitle"),
             data: "title"
         },
         {
-            title: "Level",
-            data: "level"
+            title: t("jobs.colLevel"),
+            data: "level",
+            render: (val, type) => {
+                if (type !== "display") return val;
+                const key = `jobs.level.${val}`;
+                const translated = t(key);
+                return translated === key ? val : translated;
+            }
         },
         {
-            title: "Experience",
+            title: t("jobs.colExperience"),
             data: "experience",
-            render: (data) => `${data} years`
+            render: (data) => t("jobs.yearsSuffix", { count: data })
         },
         {
-            title: "Location",
+            title: t("jobs.colLocation"),
             data: "location"
         },
         {
-            title: "Openings",
+            title: t("jobs.colOpenings"),
             data: "openings"
         },
         {
-            title: "Department",
+            title: t("jobs.colDepartment"),
             data: "department"
         },
         {
-            title: "Date Created",
+            title: t("jobs.colDateCreated"),
             data: "dateCreated"
         },
         {
-            title: "Actions",
+            title: t("jobs.colActions"),
             data: null,
             orderable: false,
             searchable: false,
@@ -119,14 +138,14 @@ export default function JobTableComponent() {
                         type="button"
                         class="btn btn-sm btn-outline-primary view-edit-btn"
                         data-id="${row.id}">
-                        View/Edit
+                        ${t("jobs.viewEdit")}
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-sm btn-outline-danger delete-btn"
                         data-id="${row.id}">
-                        Delete
+                        ${t("common.delete")}
                     </button>
                 </div>
             `
@@ -164,17 +183,6 @@ export default function JobTableComponent() {
 
     }, [data]);
 
-    // Custom search
-    useEffect(() => {
-
-        const table = tableRef.current?.dt();
-
-        if (table) {
-            table.search(search).draw();
-        }
-
-    }, [search]);
-
     // Update DataTable when API data changes
     useEffect(() => {
 
@@ -192,7 +200,7 @@ export default function JobTableComponent() {
     if (isLoading) {
         return (
             <div className="p-4 text-center">
-                Loading jobs...
+                {t("jobs.loading")}
             </div>
         );
     }
@@ -201,7 +209,7 @@ export default function JobTableComponent() {
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load jobs"}
+                {error?.message || t("jobs.loadError")}
             </div>
         );
     }
@@ -213,15 +221,15 @@ export default function JobTableComponent() {
             <div className="job-table-header">
 
                 <div>
-                    <h5>Jobs Management</h5>
+                    <h5>{t("jobs.tableTitle")}</h5>
 
                     <p>
-                        Manage and monitor your created job listings.
+                        {t("jobs.tableSubtitle")}
                     </p>
 
                     <small>
-                        {totalJobs} total jobs
-                        {isFetching && " · Updating..."}
+                        {t("jobs.totalCount", { count: totalJobs })}
+                        {isFetching && t("jobs.updating")}
                     </small>
                 </div>
 
@@ -232,7 +240,8 @@ export default function JobTableComponent() {
 
                     <input
                         type="text"
-                        placeholder="Search jobs..."
+                        placeholder={t("jobs.searchPlaceholder")}
+                        aria-label={t("jobs.searchAria")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
@@ -242,7 +251,7 @@ export default function JobTableComponent() {
                             type="button"
                             onClick={() => setSearch("")}
                             className="clear-search"
-                            aria-label="Clear search"
+                            aria-label={t("jobs.clearSearchAria")}
                         >
                             <i className="bi bi-x-lg"></i>
                         </button>
@@ -259,23 +268,24 @@ export default function JobTableComponent() {
             >
 
                 <DataTable
+                    key={language}
                     ref={tableRef}
                     data={data}
                     columns={columns}
                     className="display job-data-table"
                     options={{
                         paging: false,
-                        searching: true,
+                        searching: false,
                         ordering: true,
                         lengthChange: false,
                         info: false,
                         autoWidth: false,
                         scrollX: true,
 
-                        language: {
-                            emptyTable: "No jobs available",
-                            zeroRecords: "No matching jobs found"
-                        },
+                        language: getDataTableLanguage(t, {
+                            emptyTable: t("jobs.emptyTable"),
+                            zeroRecords: t("jobs.zeroRecords")
+                        }),
 
                         dom: "rt"
                     }}
@@ -287,7 +297,7 @@ export default function JobTableComponent() {
             <div className="d-flex justify-content-between align-items-center mt-3">
 
                 <small>
-                    Page {currentPage} of {totalPages || 1}
+                    {t("common.pageOf", { page: currentPage, total: totalPages || 1 })}
                 </small>
 
                 <div className="d-flex gap-2">
@@ -299,7 +309,7 @@ export default function JobTableComponent() {
                         disabled={currentPage === 1 || isFetching}
                         onClick={() => setCurrentPage(p => p - 1)}
                     >
-                        Previous
+                        {t("common.previous")}
                     </button>
 
                     {/* Next */}
@@ -309,7 +319,7 @@ export default function JobTableComponent() {
                         disabled={currentPage >= totalPages || isFetching}
                         onClick={() => setCurrentPage(p => p + 1)}
                     >
-                        Next
+                        {t("common.next")}
                     </button>
 
                 </div>

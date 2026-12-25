@@ -10,6 +10,7 @@ import {
     useCreateDepartment,
     useUpdateDepartment
 } from "../../Hooks/departmentHooks/createUpdateDepartmentHook";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 function DepartmentModalForm({
     isEditView,
@@ -20,6 +21,7 @@ function DepartmentModalForm({
     departmentError,
     handleClose
 }) {
+    const { t, statusLabel } = useLanguage();
     const [name, setName] = useState(() =>
         isEditView ? departmentDetails?.name || "" : ""
     );
@@ -31,7 +33,7 @@ function DepartmentModalForm({
 
         const trimmedName = name.trim();
         if (!trimmedName) {
-            toast.error("Department name is required.");
+            toast.error(t("depts.nameRequiredToast"));
             return;
         }
 
@@ -42,25 +44,25 @@ function DepartmentModalForm({
                 { departmentId, departmentData },
                 {
                     onSuccess: () => {
-                        toast.success("Department updated successfully!");
+                        toast.success(t("depts.updatedToast"));
                         handleClose();
                     },
                     onError: (err) => {
-                        toast.error(err.message || "Failed to update department.");
+                        toast.error(err.message || t("depts.updateFailedToast"));
                     }
                 }
             );
         } else {
             createDepartmentMutation.mutate(departmentData, {
                 onSuccess: () => {
-                    toast.success("Department created successfully!");
+                    toast.success(t("depts.createdToast"));
                     handleClose();
                 },
                 onError: (err) => {
                     toast.error(
                         err.response?.data?.detail ||
                             err.message ||
-                            "Failed to create department."
+                            t("depts.createFailedToast")
                     );
                 }
             });
@@ -71,20 +73,20 @@ function DepartmentModalForm({
         <Form onSubmit={handleSubmit}>
             <Modal.Body>
                 {isEditView && isDepartmentLoading && (
-                    <p className="text-muted mb-3">Loading department details...</p>
+                    <p className="text-muted mb-3">{t("depts.loadingDetails")}</p>
                 )}
 
                 {isEditView && isDepartmentError && (
                     <div className="alert alert-danger">
-                        {departmentError?.message || "Failed to load department details"}
+                        {departmentError?.message || t("depts.loadDetailsError")}
                     </div>
                 )}
 
                 <Form.Group controlId="departmentNameInput">
-                    <Form.Label>Department Name</Form.Label>
+                    <Form.Label>{t("depts.nameLabel")}</Form.Label>
                     <Form.Control
                         type="text"
-                        placeholder="Enter department name (e.g., Engineering, Product)"
+                        placeholder={t("depts.namePh")}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isEditView && isDepartmentLoading}
@@ -96,7 +98,7 @@ function DepartmentModalForm({
                     <div className="mt-4">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="fw-semibold">
-                                Linked Jobs ({departmentDetails.jobsCount ?? 0})
+                                {t("depts.linkedJobsCount", { count: departmentDetails.jobsCount ?? 0 })}
                             </span>
                         </div>
 
@@ -109,7 +111,7 @@ function DepartmentModalForm({
                                     <span className="fw-semibold">{job.title}</span>
                                     <div className="d-flex align-items-center gap-2">
                                         <Badge bg="info" text="dark">
-                                            Openings: {job.numOpenings}
+                                            {t("depts.openingsBadge", { count: job.numOpenings })}
                                         </Badge>
                                         <Badge
                                             bg={
@@ -118,14 +120,14 @@ function DepartmentModalForm({
                                                     : "secondary"
                                             }
                                         >
-                                            {job.status}
+                                            {statusLabel(job.status)}
                                         </Badge>
                                     </div>
                                 </div>
                             ))
                         ) : (
                             <p className="text-muted small mb-0">
-                                This department has no jobs assigned yet.
+                                {t("depts.noLinkedJobs")}
                             </p>
                         )}
                     </div>
@@ -138,7 +140,7 @@ function DepartmentModalForm({
                     type="button"
                     onClick={handleClose}
                 >
-                    Close
+                    {t("common.close")}
                 </Button>
 
                 <Button
@@ -153,11 +155,11 @@ function DepartmentModalForm({
                     {createDepartmentMutation.isPending ||
                     updateDepartmentMutation.isPending
                         ? isEditView
-                            ? "Updating..."
-                            : "Creating..."
+                            ? t("common.updating")
+                            : t("common.creating")
                         : isEditView
-                          ? "Update Department"
-                          : "Create Department"}
+                          ? t("depts.updateBtn")
+                          : t("depts.createSubmitBtn")}
                 </Button>
             </Modal.Footer>
         </Form>
@@ -170,6 +172,7 @@ export default function DepartmentAddViewEditComponent({
     isEditView = false,
     departmentId = null
 }) {
+    const { t } = useLanguage();
     const {
         data: departmentDetails,
         isLoading: isDepartmentLoading,
@@ -186,7 +189,7 @@ export default function DepartmentAddViewEditComponent({
         >
             <Modal.Header closeButton>
                 <Modal.Title className="fw-bold">
-                    {isEditView ? "View / Edit Department" : "Create Department"}
+                    {isEditView ? t("depts.modalEditTitle") : t("depts.modalCreateTitle")}
                 </Modal.Title>
             </Modal.Header>
 

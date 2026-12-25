@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 
 import { useGetSkillDetails } from "../../Hooks/skillHooks/useSkills";
 import { useCreateSkill, useUpdateSkill } from "../../Hooks/skillHooks/createUpdateSkillHook";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 function SkillModalForm({
     isEditView,
@@ -17,6 +18,7 @@ function SkillModalForm({
     skillError,
     handleClose
 }) {
+    const { t, statusLabel } = useLanguage();
     const [name, setName] = useState(() => (isEditView ? skillDetails?.name || "" : ""));
     const createSkillMutation = useCreateSkill();
     const updateSkillMutation = useUpdateSkill();
@@ -26,7 +28,7 @@ function SkillModalForm({
 
         const trimmedName = name.trim();
         if (!trimmedName) {
-            toast.error("Skill name is required.");
+            toast.error(t("skills.nameRequiredToast"));
             return;
         }
 
@@ -37,25 +39,25 @@ function SkillModalForm({
                 { skillId, skillData },
                 {
                     onSuccess: () => {
-                        toast.success("Skill updated successfully!");
+                        toast.success(t("skills.updatedToast"));
                         handleClose();
                     },
                     onError: (err) => {
-                        toast.error(err.message || "Failed to update skill.");
+                        toast.error(err.message || t("skills.updateFailedToast"));
                     }
                 }
             );
         } else {
             createSkillMutation.mutate(skillData, {
                 onSuccess: () => {
-                    toast.success("Skill created successfully!");
+                    toast.success(t("skills.createdToast"));
                     handleClose();
                 },
                 onError: (err) => {
                     toast.error(
                         err.response?.data?.detail ||
                             err.message ||
-                            "Failed to create skill."
+                            t("skills.createFailedToast")
                     );
                 }
             });
@@ -66,20 +68,20 @@ function SkillModalForm({
         <Form onSubmit={handleSubmit}>
             <Modal.Body>
                 {isEditView && isSkillLoading && (
-                    <p className="text-muted mb-3">Loading skill details...</p>
+                    <p className="text-muted mb-3">{t("skills.loadingDetails")}</p>
                 )}
 
                 {isEditView && isSkillError && (
                     <div className="alert alert-danger">
-                        {skillError?.message || "Failed to load skill details"}
+                        {skillError?.message || t("skills.loadDetailsError")}
                     </div>
                 )}
 
                 <Form.Group controlId="skillNameInput">
-                    <Form.Label>Skill Name</Form.Label>
+                    <Form.Label>{t("skills.nameLabel")}</Form.Label>
                     <Form.Control
                         type="text"
-                        placeholder="Enter skill name (e.g., Python, React)"
+                        placeholder={t("skills.namePh")}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isEditView && isSkillLoading}
@@ -91,7 +93,7 @@ function SkillModalForm({
                     <div className="mt-4">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="fw-semibold">
-                                Linked Jobs ({skillDetails.jobsCount ?? 0})
+                                {t("skills.linkedJobsCount", { count: skillDetails.jobsCount ?? 0 })}
                             </span>
                         </div>
 
@@ -113,7 +115,7 @@ function SkillModalForm({
                                                           : "secondary"
                                                 }
                                             >
-                                                {job.importance}
+                                                {t(`jobs.importance.${job.importance}`)}
                                             </Badge>
                                         )}
                                         <Badge
@@ -123,14 +125,14 @@ function SkillModalForm({
                                                     : "secondary"
                                             }
                                         >
-                                            {job.status}
+                                            {statusLabel(job.status)}
                                         </Badge>
                                     </div>
                                 </div>
                             ))
                         ) : (
                             <p className="text-muted small mb-0">
-                                This skill is not linked to any jobs yet.
+                                {t("skills.noLinkedJobs")}
                             </p>
                         )}
                     </div>
@@ -143,7 +145,7 @@ function SkillModalForm({
                     type="button"
                     onClick={handleClose}
                 >
-                    Close
+                    {t("common.close")}
                 </Button>
 
                 <Button
@@ -157,11 +159,11 @@ function SkillModalForm({
                 >
                     {createSkillMutation.isPending || updateSkillMutation.isPending
                         ? isEditView
-                            ? "Updating..."
-                            : "Creating..."
+                            ? t("common.updating")
+                            : t("common.creating")
                         : isEditView
-                          ? "Update Skill"
-                          : "Create Skill"}
+                          ? t("skills.updateBtn")
+                          : t("skills.createSubmitBtn")}
                 </Button>
             </Modal.Footer>
         </Form>
@@ -174,6 +176,7 @@ export default function SkillAddViewEditComponent({
     isEditView = false,
     skillId = null
 }) {
+    const { t } = useLanguage();
     const {
         data: skillDetails,
         isLoading: isSkillLoading,
@@ -190,7 +193,7 @@ export default function SkillAddViewEditComponent({
         >
             <Modal.Header closeButton>
                 <Modal.Title className="fw-bold">
-                    {isEditView ? "View / Edit Skill" : "Create Skill"}
+                    {isEditView ? t("skills.modalEditTitle") : t("skills.modalCreateTitle")}
                 </Modal.Title>
             </Modal.Header>
 

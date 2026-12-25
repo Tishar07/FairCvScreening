@@ -1,8 +1,10 @@
 import { useState } from "react";
 import Button from "react-bootstrap/Button";
 import ApplicationAddViewEditComponent from "./ApplicationAddViewEditComponent";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function ApplicationBannerComponent() {
+    const { t } = useLanguage();
     const [showModal, setShowModal] = useState(false);
 
     return (
@@ -10,7 +12,7 @@ export default function ApplicationBannerComponent() {
             <div className="fluid-container d-flex align-items-center text-body">
                 <div className="fluid-container p-3">
                     <h1 className="h3 fw-bold mb-0">
-                        My Applications&apos; Overview
+                        {t("apps.bannerTitle")}
                     </h1>
                 </div>
 
@@ -20,7 +22,7 @@ export default function ApplicationBannerComponent() {
                     className="ms-auto flex-shrink-0 fw-semibold"
                     onClick={() => setShowModal(true)}
                 >
-                    + Create Application
+                    {t("apps.createBtn")}
                 </Button>
             </div>
 

@@ -13,6 +13,7 @@ class CreateApplicantRequest(BaseModel):
     ai_explanation: Optional[str] = None
     override_reason: Optional[str] = None
     google_access_token: Optional[str] = None
+    language: Optional[str] = None
 
 class UpdateApplicantRequest(BaseModel):
     firstName: str

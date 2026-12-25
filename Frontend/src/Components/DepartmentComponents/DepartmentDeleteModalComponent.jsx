@@ -1,5 +1,6 @@
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 export default function DepartmentDeleteModalComponent({
     departmentId,
@@ -9,17 +10,19 @@ export default function DepartmentDeleteModalComponent({
     onDelete,
     isDeleting
 }) {
+    const { t } = useLanguage();
+
     return (
         <Modal show={show} onHide={onHide} centered>
             <Modal.Header closeButton>
-                <Modal.Title>Delete Department</Modal.Title>
+                <Modal.Title>{t("depts.deleteTitle")}</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-                Are you sure you want to delete <strong>{departmentName}</strong>?
+                {t("depts.deleteConfirm", { name: departmentName || "" })}
 
                 <p className="text-danger mt-2 mb-0">
-                    This action cannot be undone.
+                    {t("depts.deleteIrreversible")}
                 </p>
             </Modal.Body>
 
@@ -30,7 +33,7 @@ export default function DepartmentDeleteModalComponent({
                     onClick={onHide}
                     disabled={isDeleting}
                 >
-                    Cancel
+                    {t("common.cancel")}
                 </Button>
 
                 <Button
@@ -39,7 +42,7 @@ export default function DepartmentDeleteModalComponent({
                     onClick={() => onDelete(departmentId)}
                     disabled={isDeleting}
                 >
-                    {isDeleting ? "Deleting..." : "Delete"}
+                    {isDeleting ? t("common.deleting") : t("common.delete")}
                 </Button>
             </Modal.Footer>
         </Modal>

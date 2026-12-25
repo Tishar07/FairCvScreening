@@ -33,6 +33,7 @@ import { useApplicationAuditTrail } from "../../Hooks/useAudit";
 import { useJobs } from "../../Hooks/jobHooks/useJobs";
 import { parseApplicantCv } from "../../Services/applicantServices";
 import { GOOGLE_DRIVE_SCOPES } from "../../Services/authServices";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 const toLines = (arr) => (Array.isArray(arr) ? arr.join("\n") : "");
 const fromLines = (text) =>
@@ -107,6 +108,7 @@ function ApplicationFormBody({
     onStepChange,
     onPdfModalToggle
 }) {
+    const { language, t, statusLabel } = useLanguage();
     const initial = getInitialFormState(isEditView, applicantDetails);
 
     const [firstName, setFirstName] = useState(initial.firstName);
@@ -194,7 +196,7 @@ function ApplicationFormBody({
         onSuccess: async (tokenResponse) => {
             const pending = pendingDriveUploadRef.current;
             if (!tokenResponse?.access_token) {
-                toast.error("Google did not return a Drive access token.");
+                toast.error(t("drive.noTokenToast"));
                 return;
             }
             if (!pending?.cvId || !pending?.file) {
@@ -210,21 +212,21 @@ function ApplicationFormBody({
                 pendingDriveUploadRef.current = null;
                 setDriveFileUrl(uploadRes?.file_url || uploadRes?.webViewLink || "");
                 setCvFile(null);
-                toast.success("CV uploaded to Google Drive!");
+                toast.success(t("apps.cvUploadedDriveToast"));
                 if (shouldClose) {
                     handleClose();
                 }
             } catch (err) {
-                toast.error(err.message || "Failed to upload CV to Google Drive.");
+                toast.error(err.message || t("apps.cvDriveFailedToast"));
             }
         },
         onError: (errorResponse) => {
             toast.error(
-                errorResponse?.error_description || "Google Drive authorization failed."
+                errorResponse?.error_description || t("drive.authFailedToast")
             );
         },
         onNonOAuthError: () => {
-            toast.info("Google Drive authorization popup was closed.");
+            toast.info(t("drive.popupClosedToast"));
         }
     });
 
@@ -244,7 +246,7 @@ function ApplicationFormBody({
         const isValid = availableJobs.some((j) => String(j.id) === String(jobId));
         if (!isValid) {
             setJobTouched(true);
-            setJobError("Please select the job being applied to before continuing.");
+            setJobError(t("apps.jobRequiredError"));
             return false;
         }
         setJobError("");
@@ -268,11 +270,11 @@ function ApplicationFormBody({
     const handleAddSkill = () => {
         const trimmed = skillInput.trim();
         if (!trimmed) {
-            toast.error("Please enter a skill.");
+            toast.error(t("apps.enterSkillToast"));
             return;
         }
         if (skills.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
-            toast.warning("This skill has already been added.");
+            toast.warning(t("apps.duplicateSkillToast"));
             return;
         }
         setSkills((prev) => [...prev, trimmed]);
@@ -285,7 +287,7 @@ function ApplicationFormBody({
 
     const handleCvUpload = async (e) => {
         if (!isEditView && !selectedJob) {
-            toast.error("Please select a job first before uploading a CV.");
+            toast.error(t("apps.selectJobBeforeCvToast"));
             setStep(1);
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -326,12 +328,12 @@ function ApplicationFormBody({
                     setWorkExperience(parsed.work_experience);
                 }
 
-                toast.success("CV extracted and fields populated!");
+                toast.success(t("apps.cvExtractedToast"));
             } else {
-                toast.warning("CV uploaded, but no structured fields were detected.");
+                toast.warning(t("apps.cvNoFieldsToast"));
             }
         } catch (err) {
-            toast.error(err.message || "Failed to extract CV data.");
+            toast.error(err.message || t("apps.cvExtractErrorToast"));
         } finally {
             setIsParsingCv(false);
             if (fileInputRef.current) {
@@ -350,7 +352,7 @@ function ApplicationFormBody({
 
         if (!isEditView && !selectedJob) {
             setJobTouched(true);
-            setJobError("Please select the job being applied to before submitting.");
+            setJobError(t("apps.jobSubmitError"));
             setStep(1);
             return;
         }
@@ -370,7 +372,7 @@ function ApplicationFormBody({
 
         if (isCreatedOrEdit) {
             if (!effectiveApplicationId || !applicantId) {
-                toast.error("Missing application or applicant identifier.");
+                toast.error(t("apps.missingIdToast"));
                 return;
             }
 
@@ -406,9 +408,7 @@ function ApplicationFormBody({
                         });
                         setDriveFileUrl(uploadRes?.file_url || uploadRes?.webViewLink || "");
                         setCvFile(null);
-                        toast.success(
-                            "Application updated and CV uploaded to Google Drive!"
-                        );
+                        toast.success(t("apps.updatedDriveToast"));
                     } catch (driveErr) {
                         if (driveErr?.isDriveAuthError) {
                             pendingDriveUploadRef.current = {
@@ -416,26 +416,24 @@ function ApplicationFormBody({
                                 file: cvFile,
                                 closeOnSuccess: isEditView
                             };
-                            toast.info(
-                                "Application updated! Please authorize Google Drive to upload the CV."
-                            );
+                            toast.info(t("apps.updatedAuthDriveToast"));
                             startGoogleDriveOAuth();
                             return;
                         }
                         toast.warning(
-                            `Application updated, but Google Drive upload failed: ${
-                                driveErr?.message || "Unknown error"
-                            }`
+                            t("apps.updatedDriveFailedToast", {
+                                error: driveErr?.message || "Unknown error"
+                            })
                         );
                         return;
                     }
                 } else {
-                    toast.success("Application updated successfully!");
+                    toast.success(t("apps.updatedToast"));
                 }
 
                 handleClose();
             } catch (err) {
-                toast.error(err?.message || "Failed to update application.");
+                toast.error(err?.message || t("apps.updateFailedToast"));
             }
         } else {
             createApplicantMutation.mutate(
@@ -491,9 +489,7 @@ function ApplicationFormBody({
                         const driveStatus = res?.drive_upload?.status;
                         if (driveStatus === "uploaded") {
                             setCvFile(null);
-                            toast.success(
-                                "Application created, evaluated, and CV uploaded to Google Drive!"
-                            );
+                            toast.success(t("apps.createdDriveToast"));
                         } else if (
                             driveStatus === "auth_required" &&
                             cvFile &&
@@ -504,22 +500,20 @@ function ApplicationFormBody({
                                 file: cvFile,
                                 closeOnSuccess: false
                             };
-                            toast.info(
-                                "Application created and evaluated! Please authorize Google Drive to upload the CV."
-                            );
+                            toast.info(t("apps.createdAuthDriveToast"));
                             startGoogleDriveOAuth();
                         } else if (driveStatus === "error") {
                             toast.warning(
-                                `Application created and evaluated, but Drive upload failed: ${
-                                    res.drive_upload?.detail || "Unknown error"
-                                }`
+                                t("apps.createdDriveFailedToast", {
+                                    error: res.drive_upload?.detail || "Unknown error"
+                                })
                             );
                         } else {
-                            toast.success("Application created and evaluated successfully!");
+                            toast.success(t("apps.createdToast"));
                         }
                     },
                     onError: (err) => {
-                        toast.error(err.message || "Failed to create application.");
+                        toast.error(err.message || t("apps.createFailedToast"));
                     }
                 }
             );
@@ -546,10 +540,10 @@ function ApplicationFormBody({
     const isAnyHumanModified = isScoreHumanModified || isStatusHumanModified;
     const humanOverrideLabel =
         isScoreHumanModified && isStatusHumanModified
-            ? "Human Score & Status Override"
+            ? t("apps.overrideBoth")
             : isScoreHumanModified
-              ? "Human Score Override"
-              : "Human Status Override";
+              ? t("apps.overrideScore")
+              : t("apps.overrideStatus");
     const hasAiExplanation = Boolean(aiExplanation && aiExplanation.trim());
     const jobDescribedBy = jobError
         ? "application-job-help application-job-error"
@@ -560,7 +554,7 @@ function ApplicationFormBody({
             <Modal.Body>
                 {!isEditView && (
                     <nav
-                        aria-label="Application steps"
+                        aria-label={t("apps.stepsAria")}
                         className="application-steps-nav"
                     >
                         <ol className="application-steps-list">
@@ -575,7 +569,7 @@ function ApplicationFormBody({
                                 <span className="application-step-number" aria-hidden="true">
                                     1
                                 </span>
-                                <span>Select Job</span>
+                                <span>{t("apps.step1Label")}</span>
                             </li>
                             <li
                                 className={`application-step-item ${
@@ -586,7 +580,7 @@ function ApplicationFormBody({
                                 <span className="application-step-number" aria-hidden="true">
                                     2
                                 </span>
-                                <span>Applicant Data &amp; CV</span>
+                                <span>{t("apps.step2Label")}</span>
                             </li>
                         </ol>
                     </nav>
@@ -600,26 +594,24 @@ function ApplicationFormBody({
                             tabIndex={-1}
                             className="fw-semibold mb-1 application-step-heading"
                         >
-                            Step 1: Select the Job Applied For
+                            {t("apps.step1Heading")}
                         </h6>
                         <p id="application-job-help" className="text-muted small mb-3">
-                            Select which job the candidate is applying to before uploading a CV or
-                            entering applicant details.
+                            {t("apps.step1Help")}
                         </p>
 
                         <Form.Group controlId="applicationJobId">
                             <Form.Label>
-                                Job Applied <span aria-hidden="true">*</span>
+                                {t("apps.jobAppliedLabel")} <span aria-hidden="true">*</span>
                             </Form.Label>
 
                             {isJobsError ? (
                                 <div className="alert alert-danger mb-0" role="alert">
-                                    Failed to load jobs. Please try again later.
+                                    {t("apps.jobsLoadError")}
                                 </div>
                             ) : !isJobsLoading && availableJobs.length === 0 ? (
                                 <div className="alert alert-warning mb-0" role="status">
-                                    No active jobs are available. Please create a job first before
-                                    creating an application.
+                                    {t("apps.noActiveJobs")}
                                 </div>
                             ) : (
                                 <>
@@ -635,26 +627,18 @@ function ApplicationFormBody({
                                             if (nextValue) {
                                                 setJobError("");
                                             } else if (jobTouched) {
-                                                setJobError(
-                                                    "Please select the job being applied to before continuing."
-                                                );
+                                                setJobError(t("apps.jobRequiredError"));
                                             }
                                         }}
                                         onBlur={() => {
                                             if (jobTouched && !jobId) {
-                                                setJobError(
-                                                    "Please select the job being applied to before continuing."
-                                                );
+                                                setJobError(t("apps.jobRequiredError"));
                                             }
                                         }}
                                         onInvalid={(e) => {
-                                            e.target.setCustomValidity(
-                                                "Please select the job being applied to before continuing."
-                                            );
+                                            e.target.setCustomValidity(t("apps.jobRequiredError"));
                                             setJobTouched(true);
-                                            setJobError(
-                                                "Please select the job being applied to before continuing."
-                                            );
+                                            setJobError(t("apps.jobRequiredError"));
                                         }}
                                         aria-invalid={jobError ? "true" : "false"}
                                         aria-describedby={jobDescribedBy}
@@ -663,7 +647,7 @@ function ApplicationFormBody({
                                         required
                                     >
                                         <option value="" disabled>
-                                            {isJobsLoading ? "Loading jobs..." : "Select a job..."}
+                                            {isJobsLoading ? t("apps.loadingJobs") : t("apps.selectJobOption")}
                                         </option>
                                         {availableJobs.map((job) => (
                                             <option key={job.id} value={job.id}>
@@ -701,8 +685,7 @@ function ApplicationFormBody({
                                     )}
                                     {selectedJob.numOpenings !== undefined && (
                                         <Badge bg="success">
-                                            {selectedJob.numOpenings} opening
-                                            {Number(selectedJob.numOpenings) === 1 ? "" : "s"}
+                                            {t("apps.openingsCount", { count: selectedJob.numOpenings })}
                                         </Badge>
                                     )}
                                 </div>
@@ -727,7 +710,7 @@ function ApplicationFormBody({
                                     id="application-details-panel-heading"
                                     className="application-panel-title"
                                 >
-                                    Applicant Details
+                                    {t("apps.detailsPanelTitle")}
                                 </h6>
                                 {isAnyHumanModified && (
                                     <span className="application-human-score-badge">
@@ -745,13 +728,13 @@ function ApplicationFormBody({
                                         tabIndex={-1}
                                         className="fw-semibold mb-3 application-step-heading"
                                     >
-                                        Step 2: Upload CV &amp; Enter Applicant Details
+                                        {t("apps.step2Heading")}
                                     </h6>
 
                                     <div className="application-selected-job-banner d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                                         <div>
                                             <small className="text-muted d-block">
-                                                Applying for
+                                                {t("apps.applyingFor")}
                                             </small>
                                             <span className="fw-semibold">{jobTitle}</span>
                                         </div>
@@ -763,7 +746,7 @@ function ApplicationFormBody({
                                                 onClick={handleGoToStep1}
                                                 disabled={isSaving}
                                             >
-                                                Change Job
+                                                {t("apps.changeJob")}
                                             </Button>
                                         )}
                                     </div>
@@ -775,12 +758,11 @@ function ApplicationFormBody({
                                 <div>
                                     <div className="fw-semibold">
                                         {isCreatedOrEdit
-                                            ? "Upload / Replace CV (Optional)"
-                                            : "Auto-fill from CV (Optional)"}
+                                            ? t("apps.cvReplaceTitle")
+                                            : t("apps.cvAutoFillTitle")}
                                     </div>
                                     <small className="text-muted">
-                                        Upload a PDF or image CV to extract candidate details via
-                                        OCR and save the file to Google Drive on submit.
+                                        {t("apps.cvUploadHelp")}
                                     </small>
                                     {cvFile ? (
                                         <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
@@ -797,7 +779,7 @@ function ApplicationFormBody({
                                                 disabled={isSaving}
                                             >
                                                 <Eye size={12} aria-hidden="true" />
-                                                <span>View CV</span>
+                                                <span>{t("apps.viewCv")}</span>
                                             </Button>
                                             <button
                                                 type="button"
@@ -805,7 +787,7 @@ function ApplicationFormBody({
                                                 onClick={() => setCvFile(null)}
                                                 disabled={isSaving}
                                             >
-                                                Remove
+                                                {t("common.remove")}
                                             </button>
                                         </div>
                                     ) : (
@@ -814,7 +796,7 @@ function ApplicationFormBody({
                                             <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
                                                 <Badge bg="success" className="d-inline-flex align-items-center gap-1">
                                                     <CloudCheck size={12} aria-hidden="true" />
-                                                    <span>Stored in Google Drive</span>
+                                                    <span>{t("apps.storedInDrive")}</span>
                                                 </Badge>
                                                 <Button
                                                     variant="outline-primary"
@@ -825,7 +807,7 @@ function ApplicationFormBody({
                                                     disabled={isSaving}
                                                 >
                                                     <Eye size={12} aria-hidden="true" />
-                                                    <span>View CV</span>
+                                                    <span>{t("apps.viewCv")}</span>
                                                 </Button>
                                             </div>
                                         )
@@ -854,10 +836,10 @@ function ApplicationFormBody({
                                                     size="sm"
                                                     className="me-2"
                                                 />
-                                                Extracting...
+                                                {t("apps.extracting")}
                                             </>
                                         ) : (
-                                            "Upload & Parse CV"
+                                            t("apps.uploadParseCv")
                                         )}
                                     </Button>
                                 </div>
@@ -866,13 +848,13 @@ function ApplicationFormBody({
                             {/* Evaluated / Edit mode application summary */}
                             {isCreatedOrEdit && (
                                 <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                    <Badge bg="secondary">Job: {jobTitle}</Badge>
+                                    <Badge bg="secondary">{t("apps.badgeJob", { job: jobTitle })}</Badge>
                                     <Badge
                                         bg={isScoreHumanModified ? "warning" : "success"}
                                         text={isScoreHumanModified ? "dark" : undefined}
                                     >
-                                        Match Score: {score === "" ? 0 : score}%
-                                        {isScoreHumanModified ? " (Changed by human)" : ""}
+                                        {t("apps.badgeScore", { score: score === "" ? 0 : score })}
+                                        {isScoreHumanModified ? t("apps.changedByHumanSuffix") : ""}
                                     </Badge>
                                     <Badge
                                         bg={
@@ -890,8 +872,8 @@ function ApplicationFormBody({
                                                 : undefined
                                         }
                                     >
-                                        Status: {status}
-                                        {isStatusHumanModified ? " (Changed by human)" : ""}
+                                        {t("apps.badgeStatus", { status: statusLabel(status) })}
+                                        {isStatusHumanModified ? t("apps.changedByHumanSuffix") : ""}
                                     </Badge>
                                     {(cvFile || (effectiveCvId && hasDriveCv)) && (
                                         <Button
@@ -902,7 +884,7 @@ function ApplicationFormBody({
                                             onClick={openPdfModal}
                                         >
                                             <Eye size={12} aria-hidden="true" />
-                                            <span>View CV</span>
+                                            <span>{t("apps.viewCv")}</span>
                                         </Button>
                                     )}
                                 </div>
@@ -912,11 +894,11 @@ function ApplicationFormBody({
                             <Row className="g-3">
                                 <Col md={6}>
                                     <Form.Group controlId="applicationFirstName">
-                                        <Form.Label>First Name</Form.Label>
+                                        <Form.Label>{t("apps.firstName")}</Form.Label>
                                         <Form.Control
                                             name="firstName"
                                             type="text"
-                                            placeholder="Enter first name"
+                                            placeholder={t("apps.firstNamePh")}
                                             autoComplete="given-name"
                                             value={firstName}
                                             onChange={(e) => setFirstName(e.target.value)}
@@ -928,11 +910,11 @@ function ApplicationFormBody({
 
                                 <Col md={6}>
                                     <Form.Group controlId="applicationLastName">
-                                        <Form.Label>Last Name</Form.Label>
+                                        <Form.Label>{t("apps.lastName")}</Form.Label>
                                         <Form.Control
                                             name="lastName"
                                             type="text"
-                                            placeholder="Enter last name"
+                                            placeholder={t("apps.lastNamePh")}
                                             autoComplete="family-name"
                                             value={lastName}
                                             onChange={(e) => setLastName(e.target.value)}
@@ -946,7 +928,7 @@ function ApplicationFormBody({
                             <Row className="g-3 mt-1">
                                 <Col md={6}>
                                     <Form.Group controlId="applicationEmail">
-                                        <Form.Label>Email</Form.Label>
+                                        <Form.Label>{t("apps.email")}</Form.Label>
                                         <Form.Control
                                             name="email"
                                             type="email"
@@ -961,11 +943,11 @@ function ApplicationFormBody({
 
                                 <Col md={6}>
                                     <Form.Group controlId="applicationPhone">
-                                        <Form.Label>Phone</Form.Label>
+                                        <Form.Label>{t("apps.phone")}</Form.Label>
                                         <Form.Control
                                             name="phone"
                                             type="tel"
-                                            placeholder="Enter phone number"
+                                            placeholder={t("apps.phonePh")}
                                             autoComplete="tel"
                                             value={phone}
                                             onChange={(e) => setPhone(e.target.value)}
@@ -981,12 +963,12 @@ function ApplicationFormBody({
                                     <Form.Group controlId="applicationScore">
                                         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                                             <Form.Label className="mb-0">
-                                                Match Score (%)
+                                                {t("apps.matchScorePct")}
                                             </Form.Label>
                                             {isScoreHumanModified && (
                                                 <span className="application-human-score-badge">
                                                     <PersonCheck size={12} aria-hidden="true" />
-                                                    Changed by human
+                                                    {t("apps.changedByHuman")}
                                                 </span>
                                             )}
                                         </div>
@@ -1014,8 +996,7 @@ function ApplicationFormBody({
                                                 <span className="application-human-score-note-text">
                                                     <PersonCheck size={14} aria-hidden="true" />
                                                     <span>
-                                                        Score adjusted by human (original:{" "}
-                                                        {originalScore}%)
+                                                        {t("apps.scoreAdjustedNote", { score: originalScore })}
                                                     </span>
                                                 </span>
                                                 <button
@@ -1028,7 +1009,7 @@ function ApplicationFormBody({
                                                         size={13}
                                                         aria-hidden="true"
                                                     />
-                                                    Reset
+                                                    {t("common.reset")}
                                                 </button>
                                             </div>
                                         )}
@@ -1038,11 +1019,11 @@ function ApplicationFormBody({
                                 <Col md={6}>
                                     <Form.Group controlId="applicationStatus">
                                         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                                            <Form.Label className="mb-0">Status</Form.Label>
+                                            <Form.Label className="mb-0">{t("common.status")}</Form.Label>
                                             {isStatusHumanModified && (
                                                 <span className="application-human-score-badge">
                                                     <PersonCheck size={12} aria-hidden="true" />
-                                                    Changed by human
+                                                    {t("apps.changedByHuman")}
                                                 </span>
                                             )}
                                         </div>
@@ -1057,9 +1038,9 @@ function ApplicationFormBody({
                                             }
                                             required
                                         >
-                                            <option value="Pending">Pending</option>
-                                            <option value="Shortlisted">Shortlisted</option>
-                                            <option value="Rejected">Rejected</option>
+                                            <option value="Pending">{t("status.Pending")}</option>
+                                            <option value="Shortlisted">{t("status.Shortlisted")}</option>
+                                            <option value="Rejected">{t("status.Rejected")}</option>
                                         </Form.Select>
                                         {isStatusHumanModified && (
                                             <div
@@ -1070,8 +1051,7 @@ function ApplicationFormBody({
                                                 <span className="application-human-score-note-text">
                                                     <PersonCheck size={14} aria-hidden="true" />
                                                     <span>
-                                                        Status adjusted by human (original:{" "}
-                                                        {originalStatus})
+                                                        {t("apps.statusAdjustedNote", { status: statusLabel(originalStatus) })}
                                                     </span>
                                                 </span>
                                                 <button
@@ -1084,7 +1064,7 @@ function ApplicationFormBody({
                                                         size={13}
                                                         aria-hidden="true"
                                                     />
-                                                    Reset
+                                                    {t("common.reset")}
                                                 </button>
                                             </div>
                                         )}
@@ -1100,8 +1080,8 @@ function ApplicationFormBody({
                                 >
                                     <Form.Label>
                                         {isAnyHumanModified
-                                            ? "Reason for Human Intervention / Override (Audit Log)"
-                                            : "Edit / Audit Note (Optional)"}
+                                            ? t("apps.overrideReasonLabel")
+                                            : t("apps.editNoteLabel")}
                                     </Form.Label>
                                     <Form.Control
                                         name="override_reason"
@@ -1109,8 +1089,8 @@ function ApplicationFormBody({
                                         rows={2}
                                         placeholder={
                                             isAnyHumanModified
-                                                ? "Explain why you adjusted the AI-recommended score or status..."
-                                                : "Optional note explaining why this application was updated..."
+                                                ? t("apps.overrideReasonPh")
+                                                : t("apps.editNotePh")
                                         }
                                         value={overrideReason}
                                         onChange={(e) => setOverrideReason(e.target.value)}
@@ -1120,20 +1100,19 @@ function ApplicationFormBody({
                                         id="application-override-reason-help"
                                         className="text-muted"
                                     >
-                                        Recorded in the Responsible AI Audit Log (Who, What, When,
-                                        Information Used, Result, and Why).
+                                        {t("apps.overrideReasonHelp")}
                                     </small>
                                 </Form.Group>
                             )}
 
                             {/* CV Summary */}
                             <Form.Group className="mt-3" controlId="applicationSummary">
-                                <Form.Label>Candidate Summary</Form.Label>
+                                <Form.Label>{t("apps.summaryLabel")}</Form.Label>
                                 <Form.Control
                                     name="summary"
                                     as="textarea"
                                     rows={3}
-                                    placeholder="Brief professional summary from CV"
+                                    placeholder={t("apps.summaryPh")}
                                     value={summary}
                                     onChange={(e) => setSummary(e.target.value)}
                                 />
@@ -1141,12 +1120,12 @@ function ApplicationFormBody({
 
                             {/* Skills */}
                             <Form.Group className="mt-3" controlId="applicationSkillInput">
-                                <Form.Label>Candidate Skills</Form.Label>
+                                <Form.Label>{t("apps.skillsLabel")}</Form.Label>
                                 <div className="d-flex gap-2">
                                     <Form.Control
                                         name="skillInput"
                                         type="text"
-                                        placeholder="Add a skill (e.g. Python, React)"
+                                        placeholder={t("apps.skillInputPh")}
                                         value={skillInput}
                                         onChange={(e) => setSkillInput(e.target.value)}
                                         onKeyDown={(e) => {
@@ -1162,14 +1141,14 @@ function ApplicationFormBody({
                                         onClick={handleAddSkill}
                                         disabled={!skillInput.trim()}
                                     >
-                                        Add
+                                        {t("common.add")}
                                     </Button>
                                 </div>
                             </Form.Group>
 
                             {skills.length > 0 && (
                                 <Form.Group className="mt-3">
-                                    <Form.Label>Added Skills ({skills.length})</Form.Label>
+                                    <Form.Label>{t("apps.addedSkillsCount", { count: skills.length })}</Form.Label>
                                     {skills.map((skill) => (
                                         <div
                                             key={skill}
@@ -1182,7 +1161,7 @@ function ApplicationFormBody({
                                                 type="button"
                                                 onClick={() => handleRemoveSkill(skill)}
                                             >
-                                                Remove
+                                                {t("common.remove")}
                                             </Button>
                                         </div>
                                     ))}
@@ -1193,7 +1172,7 @@ function ApplicationFormBody({
                             <Row className="g-3 mt-1">
                                 <Col md={6}>
                                     <Form.Group controlId="applicationEducation">
-                                        <Form.Label>Education (one per line)</Form.Label>
+                                        <Form.Label>{t("apps.educationLabel")}</Form.Label>
                                         <Form.Control
                                             name="education"
                                             as="textarea"
@@ -1207,7 +1186,7 @@ function ApplicationFormBody({
 
                                 <Col md={6}>
                                     <Form.Group controlId="applicationCertifications">
-                                        <Form.Label>Certifications (one per line)</Form.Label>
+                                        <Form.Label>{t("apps.certificationsLabel")}</Form.Label>
                                         <Form.Control
                                             name="certifications"
                                             as="textarea"
@@ -1224,7 +1203,7 @@ function ApplicationFormBody({
                             <Row className="g-3 mt-1">
                                 <Col md={6}>
                                     <Form.Group controlId="applicationLanguages">
-                                        <Form.Label>Languages (one per line)</Form.Label>
+                                        <Form.Label>{t("apps.languagesLabel")}</Form.Label>
                                         <Form.Control
                                             name="languages"
                                             as="textarea"
@@ -1238,7 +1217,7 @@ function ApplicationFormBody({
 
                                 <Col md={6}>
                                     <Form.Group controlId="applicationProjects">
-                                        <Form.Label>Projects (one per line)</Form.Label>
+                                        <Form.Label>{t("apps.projectsLabel")}</Form.Label>
                                         <Form.Control
                                             name="projects"
                                             as="textarea"
@@ -1255,7 +1234,7 @@ function ApplicationFormBody({
                             {workExperience.length > 0 && (
                                 <Form.Group className="mt-3">
                                     <Form.Label>
-                                        Work Experience ({workExperience.length})
+                                        {t("apps.workExpLabel", { count: workExperience.length })}
                                     </Form.Label>
                                     {workExperience.map((exp, idx) => (
                                         <div
@@ -1263,12 +1242,16 @@ function ApplicationFormBody({
                                             className="border rounded p-2 mb-2"
                                         >
                                             <div className="fw-semibold">
-                                                {exp.job_title || "Role"}{" "}
-                                                {exp.company ? `at ${exp.company}` : ""}
+                                                {exp.company
+                                                    ? t("apps.roleAtCompany", {
+                                                          role: exp.job_title || t("apps.roleFallback"),
+                                                          company: exp.company
+                                                      })
+                                                    : exp.job_title || t("apps.roleFallback")}
                                             </div>
                                             <small className="text-muted">
-                                                {exp.start_date || "N/A"} -{" "}
-                                                {exp.end_date || "Present"}
+                                                {exp.start_date || t("common.na")} -{" "}
+                                                {exp.end_date || t("apps.present")}
                                             </small>
                                         </div>
                                     ))}
@@ -1287,12 +1270,12 @@ function ApplicationFormBody({
                                     className="application-panel-title"
                                 >
                                     <Stars size={16} aria-hidden="true" />
-                                    AI Explanation
+                                    {t("apps.aiPanelTitle")}
                                 </h6>
                                 {isAnyHumanModified && (
                                     <span className="application-human-score-badge">
                                         <PersonCheck size={12} aria-hidden="true" />
-                                        Human modified
+                                        {t("apps.humanModified")}
                                     </span>
                                 )}
                             </div>
@@ -1309,29 +1292,22 @@ function ApplicationFormBody({
                                             aria-hidden="true"
                                         />
                                         <span>
-                                            {isScoreHumanModified && isStatusHumanModified ? (
-                                                <>
-                                                    The match score was manually changed by a human
-                                                    from <strong>{originalScore}%</strong> to{" "}
-                                                    <strong>{score}%</strong> and the status from{" "}
-                                                    <strong>{originalStatus}</strong> to{" "}
-                                                    <strong>{status}</strong>.
-                                                </>
-                                            ) : isScoreHumanModified ? (
-                                                <>
-                                                    The match score was manually changed by a human
-                                                    from <strong>{originalScore}%</strong> to{" "}
-                                                    <strong>{score}%</strong>.
-                                                </>
-                                            ) : (
-                                                <>
-                                                    The status was manually changed by a human from{" "}
-                                                    <strong>{originalStatus}</strong> to{" "}
-                                                    <strong>{status}</strong>.
-                                                </>
-                                            )}{" "}
-                                            The AI explanation below reflects the original automated
-                                            assessment.
+                                            {isScoreHumanModified && isStatusHumanModified
+                                                ? t("apps.overrideBannerBoth", {
+                                                      oldScore: originalScore,
+                                                      newScore: score,
+                                                      oldStatus: statusLabel(originalStatus),
+                                                      newStatus: statusLabel(status)
+                                                  })
+                                                : isScoreHumanModified
+                                                  ? t("apps.overrideBannerScore", {
+                                                        oldScore: originalScore,
+                                                        newScore: score
+                                                    })
+                                                  : t("apps.overrideBannerStatus", {
+                                                        oldStatus: statusLabel(originalStatus),
+                                                        newStatus: statusLabel(status)
+                                                    })}
                                         </span>
                                     </div>
                                 )}
@@ -1345,12 +1321,10 @@ function ApplicationFormBody({
                                 ) : (
                                     <div className="application-ai-empty">
                                         <div className="fw-semibold mb-1">
-                                            No AI explanation available
+                                            {t("apps.noAiExplanation")}
                                         </div>
                                         <small>
-                                            An AI-generated Markdown explanation for this
-                                            application&apos;s match score will appear here once
-                                            available.
+                                            {t("apps.noAiExplanationSub")}
                                         </small>
                                     </div>
                                 )}
@@ -1359,7 +1333,7 @@ function ApplicationFormBody({
                                     <div className="mt-4 pt-3 border-top">
                                         <div className="d-flex align-items-center justify-content-between mb-2">
                                             <h6 className="fw-semibold mb-0">
-                                                Responsible AI Audit Trail
+                                                {t("apps.auditTrailTitle")}
                                             </h6>
                                             <Badge bg="secondary">
                                                 {auditTrailData?.total ?? 0}
@@ -1368,11 +1342,11 @@ function ApplicationFormBody({
 
                                         {isAuditTrailLoading ? (
                                             <small className="text-muted">
-                                                Loading audit trail...
+                                                {t("apps.loadingAuditTrail")}
                                             </small>
                                         ) : (auditTrailData?.items ?? []).length === 0 ? (
                                             <small className="text-muted">
-                                                No audit entries recorded yet for this application.
+                                                {t("apps.emptyAuditTrail")}
                                             </small>
                                         ) : (
                                             <div className="d-flex flex-column gap-2">
@@ -1412,7 +1386,7 @@ function ApplicationFormBody({
                                                                 {entry.when
                                                                     ? new Date(
                                                                           entry.when
-                                                                      ).toLocaleString()
+                                                                      ).toLocaleString(language)
                                                                     : ""}
                                                             </small>
                                                         </div>
@@ -1423,7 +1397,7 @@ function ApplicationFormBody({
                                                             <div className="text-muted mb-1">
                                                                 {entry.score_after !== null && (
                                                                     <span className="me-2">
-                                                                        Score:{" "}
+                                                                        {t("audit.scoreLabel")}{" "}
                                                                         {entry.score_before !==
                                                                         null
                                                                             ? `${entry.score_before}% → `
@@ -1435,12 +1409,12 @@ function ApplicationFormBody({
                                                                 )}
                                                                 {entry.status_after && (
                                                                     <span>
-                                                                        Status:{" "}
+                                                                        {t("audit.statusLabel")}{" "}
                                                                         {entry.status_before
-                                                                            ? `${entry.status_before} → `
+                                                                            ? `${statusLabel(entry.status_before)} → `
                                                                             : ""}
                                                                         <strong>
-                                                                            {entry.status_after}
+                                                                            {statusLabel(entry.status_after)}
                                                                         </strong>
                                                                     </span>
                                                                 )}
@@ -1448,7 +1422,7 @@ function ApplicationFormBody({
                                                         )}
                                                         {entry.why && (
                                                             <div className="text-body-secondary">
-                                                                <strong>Why:</strong>{" "}
+                                                                <strong>{t("apps.whyPrefix")}</strong>{" "}
                                                                 {entry.why.length > 220
                                                                     ? `${entry.why.slice(0, 220)}...`
                                                                     : entry.why}
@@ -1475,7 +1449,7 @@ function ApplicationFormBody({
                         onClick={handleGoToStep1}
                         disabled={isSaving}
                     >
-                        Back
+                        {t("common.back")}
                     </Button>
                 )}
 
@@ -1485,7 +1459,7 @@ function ApplicationFormBody({
                     onClick={handleClose}
                     disabled={isSaving}
                 >
-                    Close
+                    {t("common.close")}
                 </Button>
 
                 {isStep1Create ? (
@@ -1495,22 +1469,22 @@ function ApplicationFormBody({
                         disabled={isJobsLoading || isJobsError || availableJobs.length === 0}
                         enterKeyHint="next"
                     >
-                        Continue
+                        {t("apps.continue")}
                     </Button>
                 ) : (
                     <Button variant="success" type="submit" disabled={isSaving}>
                         {createApplicantMutation.isPending ? (
                             <>
                                 <Spinner animation="border" size="sm" className="me-2" />
-                                Screening &amp; Creating...
+                                {t("apps.screeningCreating")}
                             </>
                         ) : updateApplicantMutation.isPending ||
                           uploadCvDriveMutation.isPending ? (
-                            "Updating..."
+                            t("common.updating")
                         ) : isCreatedOrEdit ? (
-                            "Update Application"
+                            t("apps.updateBtn")
                         ) : (
-                            "Create Application"
+                            t("apps.createSubmitBtn")
                         )}
                     </Button>
                 )}
@@ -1534,6 +1508,7 @@ export default function ApplicationAddViewEditComponent({
     isEditView = false,
     applicationId = null
 }) {
+    const { t } = useLanguage();
     const [createStep, setCreateStep] = useState(1);
     const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
 
@@ -1568,25 +1543,25 @@ export default function ApplicationAddViewEditComponent({
         >
             <Modal.Header closeButton>
                 <Modal.Title className="fw-bold">
-                    {isEditView ? "Edit Application" : "Create Application"}
+                    {isEditView ? t("apps.modalEditTitle") : t("apps.modalCreateTitle")}
                 </Modal.Title>
             </Modal.Header>
 
             {isEditView && isApplicantLoading ? (
                 <Modal.Body className="text-center py-4">
                     <Spinner animation="border" role="status" className="me-2" />
-                    <span>Loading application details...</span>
+                    <span>{t("apps.loadingDetails")}</span>
                 </Modal.Body>
             ) : isEditView && isApplicantError ? (
                 <>
                     <Modal.Body>
                         <div className="alert alert-danger mb-0">
-                            {applicantError?.message || "Failed to load application details."}
+                            {applicantError?.message || t("apps.loadDetailsError")}
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" type="button" onClick={handleModalClose}>
-                            Close
+                            {t("common.close")}
                         </Button>
                     </Modal.Footer>
                 </>

@@ -14,12 +14,14 @@ export const getDepartments = async () => {
     }
 };
 
-export const pagingDepartmentList = async (page = 1, pageSize = 25) => {
+export const pagingDepartmentList = async (page = 1, pageSize = 25, search = "") => {
     try {
+        const trimmedSearch = search.trim();
         const response = await api.get("/departments/get_departments", {
             params: {
                 page,
-                page_size: pageSize
+                page_size: pageSize,
+                ...(trimmedSearch ? { search: trimmedSearch } : {})
             }
         });
         return response.data;

@@ -2,6 +2,7 @@ import { Button } from "react-bootstrap";
 import { useGoogleLogin as useGoogleOAuthLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "../Hooks/useGoogleLogin";
 import { useTheme } from "../Hooks/useTheme";
+import { useLanguage } from "../Hooks/useLanguage";
 import { GOOGLE_DRIVE_SCOPES } from "../Services/authServices";
 
 export default function GoogleLoginButton({
@@ -11,6 +12,7 @@ export default function GoogleLoginButton({
   width = "340px",
 }) {
   const { isDark } = useTheme();
+  const { t } = useLanguage();
 
   const googleMutation = useGoogleLogin({
     onSuccess: (data) => {
@@ -22,7 +24,7 @@ export default function GoogleLoginButton({
       onLoginError?.(
         error?.response?.data?.detail ||
           error?.message ||
-          "Sign-in failed. Please try again."
+          t("auth.signInFailed")
       );
     },
   });
@@ -32,7 +34,7 @@ export default function GoogleLoginButton({
     scope: GOOGLE_DRIVE_SCOPES,
     onSuccess: (tokenResponse) => {
       if (!tokenResponse?.access_token) {
-        onLoginError?.("Google did not return an access token.");
+        onLoginError?.(t("auth.googleNoToken"));
         return;
       }
       onLoginError?.("");
@@ -41,14 +43,11 @@ export default function GoogleLoginButton({
     },
     onError: (errorResponse) => {
       onLoginError?.(
-        errorResponse?.error_description ||
-          "Google sign-in failed. Please try again."
+        errorResponse?.error_description || t("auth.googleFailed")
       );
     },
     onNonOAuthError: () => {
-      onLoginError?.(
-        "Google sign-in popup was closed or blocked. Please try again."
-      );
+      onLoginError?.(t("auth.googlePopupClosed"));
     },
   });
 
@@ -86,7 +85,7 @@ export default function GoogleLoginButton({
           d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.12C6.23 6.89 8.88 4.78 12 4.78Z"
         />
       </svg>
-      <span>Sign in with Google</span>
+      <span>{t("auth.signInWithGoogle")}</span>
     </Button>
   );
 }

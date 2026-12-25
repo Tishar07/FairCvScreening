@@ -5,7 +5,10 @@ import "../../Style/ApplicationTableComponent.css";
 import ApplicationAddViewEditComponent from "./ApplicationAddViewEditComponent";
 import ApplicationDeleteModalComponent from "./ApplicationDeleteModalComponent";
 import { useGetApplications } from "../../Hooks/applicantHooks/useApplicants";
+import { useDebouncedValue } from "../../Hooks/useDebouncedValue";
 import { useDeleteApplicant } from "../../Hooks/applicantHooks/deleteApplicantHook";
+import { useLanguage } from "../../Hooks/useLanguage";
+import { getDataTableLanguage } from "../../i18n/dataTableLocale";
 import { toast } from "react-toastify";
 
 // oxlint-disable-next-line react-hooks/rules-of-hooks
@@ -28,6 +31,7 @@ const statusClassMap = {
 };
 
 export default function ApplicationTableComponent() {
+    const { language, t, statusLabel } = useLanguage();
     const [showModal, setShowModal] = useState(false);
     const [selectedApplicationId, setSelectedApplicationId] = useState(null);
     const [selectedApplication, setSelectedApplication] = useState(null);
@@ -37,6 +41,7 @@ export default function ApplicationTableComponent() {
 
     const [search, setSearch] = useState("");
     const [skip, setSkip] = useState(0);
+    const debouncedSearch = useDebouncedValue(search, 300, () => setSkip(0));
 
     const deleteApplicantMutation = useDeleteApplicant();
     const {
@@ -45,16 +50,16 @@ export default function ApplicationTableComponent() {
         isError,
         error,
         isFetching
-    } = useGetApplications(skip, PAGE_SIZE);
+    } = useGetApplications(skip, PAGE_SIZE, debouncedSearch);
 
     const handleConfirmDelete = async (applicantId) => {
         try {
             await deleteApplicantMutation.mutateAsync(applicantId);
-            toast.success("Application deleted successfully!");
+            toast.success(t("apps.deletedToast"));
             setShowDeleteModal(false);
             setSelectedApplication(null);
         } catch (err) {
-            toast.error(err?.message || "Failed to delete application.");
+            toast.error(err?.message || t("apps.deleteFailedToast"));
         }
     };
 
@@ -75,11 +80,11 @@ export default function ApplicationTableComponent() {
                     score: item.score ?? 0,
                     status: item.status || "Pending",
                     dateApplied: item.created_at
-                        ? new Date(item.created_at).toLocaleDateString()
-                        : "N/A"
+                        ? new Date(item.created_at).toLocaleDateString(language)
+                        : t("common.na")
                 };
             }),
-        [applicationsData]
+        [applicationsData, language, t]
     );
 
     const totalApplications = applicationsData?.total ?? data.length;
@@ -106,23 +111,23 @@ export default function ApplicationTableComponent() {
 
     const columns = [
         {
-            title: "Applicant Name",
+            title: t("apps.colName"),
             data: "name"
         },
         {
-            title: "Email",
+            title: t("apps.colEmail"),
             data: "email"
         },
         {
-            title: "Phone",
+            title: t("apps.colPhone"),
             data: "phone"
         },
         {
-            title: "Job Applied",
+            title: t("apps.colJob"),
             data: "jobTitle"
         },
         {
-            title: "Match Score",
+            title: t("apps.colScore"),
             data: "score",
             render: (value, type) => {
                 if (type !== "display") return value;
@@ -130,21 +135,21 @@ export default function ApplicationTableComponent() {
             }
         },
         {
-            title: "Status",
+            title: t("apps.colStatus"),
             data: "status",
             render: (value, type) => {
                 if (type !== "display") return value;
                 const key = String(value || "").toLowerCase();
                 const statusClass = statusClassMap[key] || "application-status-pill--default";
-                return `<span class="application-status-pill ${statusClass}">${escapeHtml(value)}</span>`;
+                return `<span class="application-status-pill ${statusClass}">${escapeHtml(statusLabel(value))}</span>`;
             }
         },
         {
-            title: "Date Applied",
+            title: t("apps.colDate"),
             data: "dateApplied"
         },
         {
-            title: "Actions",
+            title: t("apps.colActions"),
             data: null,
             orderable: false,
             searchable: false,
@@ -154,14 +159,14 @@ export default function ApplicationTableComponent() {
                         type="button"
                         class="btn btn-sm btn-outline-primary view-edit-btn"
                         data-id="${escapeHtml(row.id)}">
-                        View/Edit
+                        ${escapeHtml(t("apps.viewEdit"))}
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-sm btn-outline-danger delete-btn"
                         data-applicant-id="${escapeHtml(row.applicantId)}">
-                        Delete
+                        ${escapeHtml(t("common.delete"))}
                     </button>
                 </div>
             `
@@ -197,14 +202,6 @@ export default function ApplicationTableComponent() {
         };
     }, [data]);
 
-    // Custom search
-    useEffect(() => {
-        const table = tableRef.current?.dt();
-        if (table) {
-            table.search(search).draw();
-        }
-    }, [search]);
-
     // Update DataTable when API data changes
     useEffect(() => {
         const table = tableRef.current?.dt();
@@ -216,13 +213,13 @@ export default function ApplicationTableComponent() {
     }, [data]);
 
     if (isLoading) {
-        return <div className="p-4 text-center">Loading applications...</div>;
+        return <div className="p-4 text-center">{t("apps.loading")}</div>;
     }
 
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load applications"}
+                {error?.message || t("apps.loadError")}
             </div>
         );
     }
@@ -232,13 +229,13 @@ export default function ApplicationTableComponent() {
             {/* Header */}
             <div className="application-table-header">
                 <div>
-                    <h5 id="applications-table-heading">Applications Management</h5>
+                    <h5 id="applications-table-heading">{t("apps.tableTitle")}</h5>
 
-                    <p>Manage and review submitted candidate applications.</p>
+                    <p>{t("apps.tableSubtitle")}</p>
 
                     <small>
-                        {totalApplications} total applications
-                        {isFetching && " · Updating..."}
+                        {t("apps.totalCount", { count: totalApplications })}
+                        {isFetching && t("apps.updating")}
                     </small>
                 </div>
 
@@ -248,8 +245,8 @@ export default function ApplicationTableComponent() {
 
                     <input
                         type="text"
-                        placeholder="Search applications..."
-                        aria-label="Search applications"
+                        placeholder={t("apps.searchPlaceholder")}
+                        aria-label={t("apps.searchAria")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
@@ -259,7 +256,7 @@ export default function ApplicationTableComponent() {
                             type="button"
                             onClick={() => setSearch("")}
                             className="clear-search"
-                            aria-label="Clear search"
+                            aria-label={t("apps.clearSearchAria")}
                         >
                             <i className="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
@@ -276,22 +273,23 @@ export default function ApplicationTableComponent() {
                 aria-labelledby="applications-table-heading"
             >
                 <DataTable
+                    key={language}
                     ref={tableRef}
                     data={data}
                     columns={columns}
                     className="display application-data-table"
                     options={{
                         paging: false,
-                        searching: true,
+                        searching: false,
                         ordering: true,
                         lengthChange: false,
                         info: false,
                         autoWidth: false,
                         scrollX: true,
-                        language: {
-                            emptyTable: "No applications available",
-                            zeroRecords: "No matching applications found"
-                        },
+                        language: getDataTableLanguage(t, {
+                            emptyTable: t("apps.emptyTable"),
+                            zeroRecords: t("apps.zeroRecords")
+                        }),
                         dom: "rt"
                     }}
                 />
@@ -300,7 +298,7 @@ export default function ApplicationTableComponent() {
             {/* Server-side pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <small>
-                    Page {currentPage} of {totalPages}
+                    {t("common.pageOf", { page: currentPage, total: totalPages })}
                 </small>
 
                 <div className="d-flex gap-2">
@@ -310,7 +308,7 @@ export default function ApplicationTableComponent() {
                         disabled={skip === 0 || isFetching}
                         onClick={() => setSkip((prev) => Math.max(0, prev - PAGE_SIZE))}
                     >
-                        Previous
+                        {t("common.previous")}
                     </button>
 
                     <button
@@ -319,7 +317,7 @@ export default function ApplicationTableComponent() {
                         disabled={!hasMore || isFetching}
                         onClick={() => setSkip((prev) => prev + PAGE_SIZE)}
                     >
-                        Next
+                        {t("common.next")}
                     </button>
                 </div>
             </div>

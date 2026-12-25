@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getApplicantDetail, listApplications } from "../../Services/applicantServices";
 
-export const useGetApplications = (skip = 0, limit = 10) => {
+export const useGetApplications = (skip = 0, limit = 10, search = "") => {
     return useQuery({
-        queryKey: ["applications", skip, limit],
-        queryFn: () => listApplications(skip, limit),
+        queryKey: ["applications", skip, limit, search],
+        queryFn: () => listApplications(skip, limit, search),
         placeholderData: (previousData) => previousData
     });
 };

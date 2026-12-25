@@ -12,6 +12,7 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(
     CategoryScale,
@@ -26,6 +27,7 @@ ChartJS.register(
 
 export default function PointComponent({ monthlyApplications = [], isLoading = false }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
 
     const hasAnyData = monthlyApplications.some((item) => item.total > 0);
 
@@ -34,7 +36,7 @@ export default function PointComponent({ monthlyApplications = [], isLoading = f
             labels: monthlyApplications.map((item) => item.label),
             datasets: [
                 {
-                    label: "Total Applications",
+                    label: t("dashboard.totalApplications"),
                     data: monthlyApplications.map((item) => item.total),
                     borderColor: "#3B82F6",
                     borderWidth: 3,
@@ -50,7 +52,7 @@ export default function PointComponent({ monthlyApplications = [], isLoading = f
                     backgroundColor: "rgba(59, 130, 246, 0.10)"
                 },
                 {
-                    label: "Shortlisted",
+                    label: t("status.Shortlisted"),
                     data: monthlyApplications.map((item) => item.shortlisted),
                     borderColor: "#22C55E",
                     borderWidth: 3,
@@ -67,7 +69,7 @@ export default function PointComponent({ monthlyApplications = [], isLoading = f
                 }
             ]
         }),
-        [monthlyApplications, chartColors.pointBorder, chartColors.pointHoverBorder]
+        [monthlyApplications, chartColors.pointBorder, chartColors.pointHoverBorder, t]
     );
 
     const options = useMemo(
@@ -81,7 +83,7 @@ export default function PointComponent({ monthlyApplications = [], isLoading = f
             plugins: {
                 title: {
                     display: true,
-                    text: "Monthly Applications vs Shortlisted",
+                    text: t("dashboard.monthlyTitle"),
                     color: chartColors.title,
                     font: {
                         size: 18,
@@ -142,19 +144,19 @@ export default function PointComponent({ monthlyApplications = [], isLoading = f
                 }
             }
         }),
-        [chartColors]
+        [chartColors, t]
     );
 
     return (
         <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
             {isLoading ? (
                 <div className="m-auto" style={{ color: "var(--text-muted)" }}>
-                    Loading monthly trends...
+                    {t("dashboard.loadingMonthly")}
                 </div>
             ) : !hasAnyData ? (
                 <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
                     <i className="bi bi-graph-up fs-3 d-block mb-2" aria-hidden="true"></i>
-                    No application activity recorded in this period yet.
+                    {t("dashboard.noMonthlyData")}
                 </div>
             ) : (
                 <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>

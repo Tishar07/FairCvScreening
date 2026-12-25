@@ -40,6 +40,7 @@ class AuditLogItemSchema(BaseModel):
     ai_status: Optional[str] = None
     is_human_override: bool = False
     why: Optional[str] = None
+    original_english_why: Optional[str] = None
 
 
 class AuditSummaryCountsSchema(BaseModel):
@@ -57,12 +58,16 @@ class AuditLogListResponse(BaseModel):
     has_more: bool
     next_skip: int
     total: int
+    language: Optional[str] = None
+    language_name: Optional[str] = None
 
 
 class ApplicationAuditTrailResponse(BaseModel):
     application_id: int
     items: list[AuditLogItemSchema]
     total: int
+    language: Optional[str] = None
+    language_name: Optional[str] = None
 
 
 class CounterfactualProbeRequest(BaseModel):

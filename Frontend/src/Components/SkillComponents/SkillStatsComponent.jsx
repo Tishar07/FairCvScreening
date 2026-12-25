@@ -1,7 +1,8 @@
 import { Card, Row, Col } from "react-bootstrap";
 import { useGetSkillStats } from "../../Hooks/skillHooks/useSkills";
+import { useLanguage } from "../../Hooks/useLanguage";
 
-function SkillStats({ title, value, percentage, color }) {
+function SkillStats({ title, value, percentage, color, vsLastMonthLabel }) {
     const isNegative = String(percentage).startsWith("-");
 
     return (
@@ -46,7 +47,7 @@ function SkillStats({ title, value, percentage, color }) {
                     </span>
                     <span className="fw-semibold">{percentage}</span>
                     <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
-                        vs last month
+                        {vsLastMonthLabel}
                     </span>
                 </Card.Text>
             </Card.Body>
@@ -55,31 +56,32 @@ function SkillStats({ title, value, percentage, color }) {
 }
 
 export default function SkillStatsComponent() {
+    const { t } = useLanguage();
     const { data: stats, isLoading, isError, error } = useGetSkillStats();
 
     if (isError) {
         return (
             <div className="alert alert-danger">
-                {error?.message || "Failed to load skill overview stats"}
+                {error?.message || t("skills.statsLoadError")}
             </div>
         );
     }
 
     const skillData = [
         {
-            title: "Total Skills",
+            title: t("skills.statTotal"),
             value: isLoading ? "..." : (stats?.totalSkills ?? 0),
             percentage: isLoading ? "..." : (stats?.totalSkillsChange ?? "0.0%"),
             color: "#0d6efd"
         },
         {
-            title: "Skills In Use",
+            title: t("skills.statUsed"),
             value: isLoading ? "..." : (stats?.usedSkills ?? 0),
             percentage: isLoading ? "..." : (stats?.usedSkillsChange ?? "0.0%"),
             color: "#00c853"
         },
         {
-            title: "Unused Skills",
+            title: t("skills.statUnused"),
             value: isLoading ? "..." : (stats?.unusedSkills ?? 0),
             percentage: isLoading ? "..." : (stats?.unusedSkillsChange ?? "0.0%"),
             color: "#ffc107"
@@ -90,7 +92,7 @@ export default function SkillStatsComponent() {
         <Row className="g-4">
             {skillData.map((item) => (
                 <Col key={item.title} xs={12} sm={6} lg={3}>
-                    <SkillStats {...item} />
+                    <SkillStats {...item} vsLastMonthLabel={t("dashboard.vsLastMonth")} />
                 </Col>
             ))}
         </Row>

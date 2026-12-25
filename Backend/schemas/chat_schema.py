@@ -37,3 +37,5 @@ class ChatSendResponse(BaseModel):
     chat_cv_ids: list[int] = Field(default_factory=list)
     results: list[ChatFileScanResult] = Field(default_factory=list)
     drive_upload: Optional[dict[str, Any]] = None
+    language: Optional[str] = None
+    language_name: Optional[str] = None

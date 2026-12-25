@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getSkillDetail, getSkillStats, pagingSkillList } from "../../Services/skillServices";
 
-export const useGetSkills = (page) => {
+export const useGetSkills = (page, search = "") => {
     return useQuery({
-        queryKey: ["skills", page],
-        queryFn: () => pagingSkillList(page, 25),
+        queryKey: ["skills", page, search],
+        queryFn: () => pagingSkillList(page, 25, search),
         placeholderData: (previousData) => previousData
     });
 };

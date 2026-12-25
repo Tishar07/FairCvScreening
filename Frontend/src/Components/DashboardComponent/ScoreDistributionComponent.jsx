@@ -10,6 +10,7 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import { useTheme } from "../../Hooks/useTheme";
+import { useLanguage } from "../../Hooks/useLanguage";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -20,6 +21,7 @@ export default function ScoreDistributionComponent({
     isLoading = false
 }) {
     const { chartColors } = useTheme();
+    const { t } = useLanguage();
     const total = scoreDistribution.reduce((sum, bucket) => sum + (bucket.count ?? 0), 0);
 
     const data = useMemo(
@@ -27,7 +29,7 @@ export default function ScoreDistributionComponent({
             labels: scoreDistribution.map((bucket) => bucket.range),
             datasets: [
                 {
-                    label: "Candidates",
+                    label: t("dashboard.candidates"),
                     data: scoreDistribution.map((bucket) => bucket.count),
                     backgroundColor: BUCKET_COLORS,
                     borderRadius: 8,
@@ -36,7 +38,7 @@ export default function ScoreDistributionComponent({
                 }
             ]
         }),
-        [scoreDistribution]
+        [scoreDistribution, t]
     );
 
     const options = useMemo(
@@ -46,7 +48,7 @@ export default function ScoreDistributionComponent({
             plugins: {
                 title: {
                     display: true,
-                    text: "Match Score Distribution",
+                    text: t("dashboard.scoreDistTitle"),
                     color: chartColors.title,
                     font: {
                         size: 18,
@@ -71,7 +73,7 @@ export default function ScoreDistributionComponent({
                         label: (context) => {
                             const value = Number(context.raw ?? 0);
                             const pct = total > 0 ? ((value / total) * 100).toFixed(1) : "0.0";
-                            return ` Candidates: ${value} (${pct}%)`;
+                            return ` ${t("dashboard.candidates")}: ${value} (${pct}%)`;
                         }
                     }
                 }
@@ -80,7 +82,7 @@ export default function ScoreDistributionComponent({
                 x: {
                     title: {
                         display: true,
-                        text: "Score Bracket",
+                        text: t("dashboard.scoreBracket"),
                         color: chartColors.text
                     },
                     ticks: {
@@ -100,7 +102,7 @@ export default function ScoreDistributionComponent({
                     beginAtZero: true,
                     title: {
                         display: true,
-                        text: "Applicants",
+                        text: t("dashboard.applicants"),
                         color: chartColors.text
                     },
                     ticks: {
@@ -116,19 +118,19 @@ export default function ScoreDistributionComponent({
                 }
             }
         }),
-        [chartColors, total]
+        [chartColors, total, t]
     );
 
     return (
         <div className="themis-chart-card d-flex flex-column" style={{ height: "100%" }}>
             {isLoading ? (
                 <div className="m-auto" style={{ color: "var(--text-muted)" }}>
-                    Loading score distribution...
+                    {t("dashboard.loadingScoreDist")}
                 </div>
             ) : total === 0 ? (
                 <div className="m-auto text-center" style={{ color: "var(--text-muted)" }}>
                     <i className="bi bi-bar-chart fs-3 d-block mb-2" aria-hidden="true"></i>
-                    No candidate match scores recorded yet.
+                    {t("dashboard.noScoreDist")}
                 </div>
             ) : (
                 <div className="flex-grow-1" style={{ position: "relative", minHeight: 0 }}>

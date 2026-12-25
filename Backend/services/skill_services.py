@@ -139,11 +139,22 @@ def get_all_skills(created_by: int, db: Session):
         raise
 
 
-def get_skills(db: Session, created_by: int, page: int = 1, page_size: int = 25):
+def get_skills(
+    db: Session,
+    created_by: int,
+    page: int = 1,
+    page_size: int = 25,
+    search: str | None = None,
+):
     try:
+        filters = [Skill.created_by == created_by, Skill.deleted == False]
+        cleaned_search = (search or "").strip()
+        if cleaned_search:
+            filters.append(Skill.name.ilike(f"%{cleaned_search}%"))
+
         total_skills = (
             db.query(func.count(Skill.id))
-            .filter(Skill.created_by == created_by, Skill.deleted == False)
+            .filter(*filters)
             .scalar()
             or 0
         )
@@ -172,7 +183,7 @@ def get_skills(db: Session, created_by: int, page: int = 1, page_size: int = 25)
                 func.coalesce(active_job_counts.c.jobs_count, 0).label("jobs_count"),
             )
             .outerjoin(active_job_counts, active_job_counts.c.skill_id == Skill.id)
-            .filter(Skill.created_by == created_by, Skill.deleted == False)
+            .filter(*filters)
             .order_by(Skill.id.desc())
             .offset(skip)
             .limit(page_size)

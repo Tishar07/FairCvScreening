@@ -1,5 +1,6 @@
 import Button from 'react-bootstrap/esm/Button';
 import Modal from 'react-bootstrap/Modal';
+import { useLanguage } from '../../Hooks/useLanguage';
 
 export default function DeleteModalComponent({
     jobId,
@@ -9,17 +10,19 @@ export default function DeleteModalComponent({
     onDelete,
     isDeleting
 }) {
+    const { t } = useLanguage();
+
     return (
         <Modal show={show} onHide={onHide} centered> 
             <Modal.Header closeButton>
-                <Modal.Title>Delete Job</Modal.Title>
+                <Modal.Title>{t("jobs.deleteTitle")}</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-                Are you sure you want to delete <strong>{jobTitle}</strong>?
+                {t("jobs.deleteConfirm", { title: jobTitle || "" })}
 
                 <p className="text-danger mt-2 mb-0">
-                    This action cannot be undone.
+                    {t("jobs.deleteIrreversible")}
                 </p>
             </Modal.Body>
 
@@ -29,7 +32,7 @@ export default function DeleteModalComponent({
                     onClick={onHide}
                     disabled={isDeleting}
                 >
-                    Cancel
+                    {t("common.cancel")}
                 </Button>
 
                 <Button
@@ -37,7 +40,7 @@ export default function DeleteModalComponent({
                     onClick={() => onDelete(jobId)}
                     disabled={isDeleting}
                 >
-                    {isDeleting ? "Deleting..." : "Delete"}
+                    {isDeleting ? t("common.deleting") : t("common.delete")}
                 </Button>
             </Modal.Footer>
         </Modal>
